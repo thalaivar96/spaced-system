@@ -1,0 +1,6 @@
+{
+  "name": "SPACED / SYSTEM",
+  "description": "Pure monochrome design system dashboard and interactive component studio for SPACED apps.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
