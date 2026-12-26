@@ -1,100 +1,74 @@
-// Core SPACED design system constants, theme manager, formatting helpers, and route parser.
+import {
+  SPACED_STATUS,
+  applyTheme,
+  formatIndianDate,
+  formatSpacedTimestamp,
+  formatTime12Hour,
+  getStatusMeta,
+  isAppleDesktop,
+  readTheme,
+  toggleTheme,
+  type StatusCode,
+  type ThemeMode,
+} from '@spaced/core';
 
-export type ThemeMode = 'dark' | 'light';
+export {
+  SPACED_STATUS,
+  applyTheme,
+  formatIndianDate,
+  formatSpacedTimestamp,
+  formatTime12Hour,
+  getStatusMeta,
+  isAppleDesktop,
+  readTheme,
+  toggleTheme,
+};
+export type { StatusCode, ThemeMode };
+
 export type AppRoute = 'dashboard' | 'studio' | 'auth' | 'settings';
-export type StatusCode = 'H' | 'He' | 'Li' | 'Be' | 'B' | 'C' | 'Ne';
+export type StudioCategory = 'all' | 'buttons' | 'navigation' | 'containers' | 'inputs' | 'shell';
+export type ButtonSimState = 'interactive' | 'hover' | 'pressed' | 'disabled';
+export type RadiusPreset = 'default' | 'tight' | 'sharp';
 
-export const APP_VERSION = 'v1.3.0';
-export const LAUNCH_DATE_DISPLAY = '25/12/2026';
+export const APP_ID = 'system';
+export const APP_VERSION = 'v1.4.0';
+export const LAUNCH_DATE_DISPLAY = '26/12/2026';
 export const SPACED_MOTTO = 'Is this ultra-lightweight?';
-export const SOURCE_REPO_URL = 'https://github.com/spaced-system/spaced';
-export const THEME_STORAGE_KEY = 'spaced:theme';
-export const STUDIO_STATE_KEY = 'spaced:hub:studio';
+export const SOURCE_REPO_URL = 'https://github.com/thalaivar96/spaced-core';
+export const STUDIO_STATE_KEY = 'spaced:system:studio';
 
-export interface StatusMeta {
-  code: StatusCode;
-  atomicNumber: number;
-  element: string;
-  badge: string;
-  label: string;
-  description: string;
-  criteria: string;
-}
+export const APP_ROUTES: readonly AppRoute[] = ['dashboard', 'studio', 'auth', 'settings'];
 
 export const SPACED_STATUS_ORDER: readonly StatusCode[] = ['H', 'He', 'Li', 'Be', 'B', 'C', 'Ne'];
 
-export const SPACED_STATUS: Readonly<Record<StatusCode, StatusMeta>> = Object.freeze({
-  H: Object.freeze({
-    code: 'H',
-    atomicNumber: 1,
-    element: 'Hydrogen',
-    badge: '[ H ]',
-    label: 'PROTOTYPE',
-    description: 'Early AI build',
-    criteria: 'Single core workflow working; rough edges expected.',
-  }),
-  He: Object.freeze({
-    code: 'He',
-    atomicNumber: 2,
-    element: 'Helium',
-    badge: '[ He ]',
-    label: 'ALPHA',
-    description: 'Lightweight testable build',
-    criteria: 'Tokens aligned, RTDB auth wired, ready for solo smoke testing.',
-  }),
-  Li: Object.freeze({
-    code: 'Li',
-    atomicNumber: 3,
-    element: 'Lithium',
-    badge: '[ Li ]',
-    label: 'BETA',
-    description: 'Actively changing',
-    criteria: 'Feature-complete utility; edge cases and UX copy actively refined.',
-  }),
-  Be: Object.freeze({
-    code: 'Be',
-    atomicNumber: 4,
-    element: 'Beryllium',
-    badge: '[ Be ]',
-    label: 'RC',
-    description: 'Release candidate / hardening',
-    criteria: '360px audit, offline behavior, and PBKDF2 parity verified.',
-  }),
-  B: Object.freeze({
-    code: 'B',
-    atomicNumber: 5,
-    element: 'Boron',
-    badge: '[ B ]',
-    label: 'STABLE',
-    description: 'Reviewed for daily use',
-    criteria: 'Passed the full solo review gate with zero dead controls.',
-  }),
-  C: Object.freeze({
-    code: 'C',
-    atomicNumber: 6,
-    element: 'Carbon',
-    badge: '[ C ]',
-    label: 'CORE',
-    description: 'Essential daily driver',
-    criteria: 'Canonical SPACED reference tool maintained across Web and Android.',
-  }),
-  Ne: Object.freeze({
-    code: 'Ne',
-    atomicNumber: 10,
-    element: 'Neon',
-    badge: '[ Ne ]',
-    label: 'ARCHIVED',
-    description: 'Frozen complete',
-    criteria: 'Complete and intentionally read-only; no further changes planned.',
-  }),
-});
-
-export function getStatusMeta(code: string = 'H'): StatusMeta {
-  if (code in SPACED_STATUS) {
-    return SPACED_STATUS[code as StatusCode];
-  }
-  return SPACED_STATUS.H;
-}
+export const STATUS_EXTRAS: Readonly<Record<StatusCode, { element: string; criteria: string }>> =
+  Object.freeze({
+    H: { element: 'Hydrogen', criteria: 'Single core workflow working; rough edges expected.' },
+    He: {
+      element: 'Helium',
+      criteria: 'Tokens aligned, Firestore REST auth wired, ready for solo smoke testing.',
+    },
+    Li: {
+      element: 'Lithium',
+      criteria: 'Feature-complete utility; edge cases and UX copy actively refined.',
+    },
+    Be: {
+      element: 'Beryllium',
+      criteria: '360px audit, offline behavior, and PBKDF2 parity verified.',
+    },
+    B: {
+      element: 'Boron',
+      criteria: 'Passed the full solo review gate with zero dead controls.',
+    },
+    C: {
+      element: 'Carbon',
+      criteria: 'Canonical SPACED reference tool maintained across Web and Android.',
+    },
+    Ne: {
+      element: 'Neon',
+      criteria: 'Complete and intentionally read-only; no further changes planned.',
+    },
+  });
 
 export interface TokenSpec {
   name: string;
@@ -128,76 +102,52 @@ export const HARD_RULES: readonly { index: string; title: string; rule: string }
   { index: '02', title: 'ZERO EMOJIS', rule: 'No emojis anywhere in UI labels, buttons, empty states, toasts, or errors.' },
   { index: '03', title: 'ULTRA-TERSE COPY', rule: 'Short direct phrasing. Execute harmless actions immediately with inline UNDO.' },
   { index: '04', title: 'SPACE MONO DATA', rule: 'Tabular numbers, DD/MM/YYYY dates, 12-hour times, versions, and badges.' },
-  { index: '05', title: 'RTDB-ONLY AUTH', rule: 'Username accounts with PBKDF2-HMAC-SHA256 hex. No Firebase Auth SDK.' },
-  { index: '06', title: 'SUBPATH SAFE', rule: 'Relative ./ paths, hash routing, namespaced storage, 360px clean reflow.' },
+  { index: '05', title: 'FIRESTORE-ONLY AUTH', rule: 'Cloud Firestore REST v1 username accounts with PBKDF2 hex. Zero RTDB or Auth SDK.' },
+  { index: '06', title: 'SUBPATH SAFE', rule: 'Relative ./ paths, hash routing, namespaced storage, PWA cache, 360px clean reflow.' },
 ]);
 
-export function readTheme(): ThemeMode {
-  try {
-    const stored = globalThis.localStorage?.getItem(THEME_STORAGE_KEY);
-    return stored === 'light' ? 'light' : 'dark';
-  } catch {
-    return 'dark';
-  }
+export const RADIUS_PRESETS: Readonly<Record<RadiusPreset, { control: string; card: string; label: string }>> =
+  Object.freeze({
+    default: { control: '8px', card: '12px', label: '8/12PX' },
+    tight: { control: '4px', card: '8px', label: '4/8PX' },
+    sharp: { control: '0px', card: '0px', label: '0PX' },
+  });
+
+export interface StudioState {
+  category: StudioCategory;
+  previewThemeOverride: 'sync' | ThemeMode;
+  simState: ButtonSimState;
+  radiusPreset: RadiusPreset;
+  primaryLabel: string;
+  cardTitle: string;
+  splashAppName: string;
 }
 
-export function applyTheme(theme: ThemeMode): ThemeMode {
-  const next: ThemeMode = theme === 'light' ? 'light' : 'dark';
-  if (typeof document !== 'undefined') {
-    document.documentElement.setAttribute('data-theme', next);
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) {
-      meta.setAttribute('content', next === 'light' ? '#F4F4F4' : '#0E0E0E');
-    }
-  }
-  try {
-    globalThis.localStorage?.setItem(THEME_STORAGE_KEY, next);
-  } catch {
-    // Ignore storage errors cleanly.
-  }
-  return next;
+export function createDefaultStudioState(): StudioState {
+  return {
+    category: 'all',
+    previewThemeOverride: 'sync',
+    simState: 'interactive',
+    radiusPreset: 'default',
+    primaryLabel: 'CONTINUE',
+    cardTitle: 'CARD HEADER',
+    splashAppName: 'APP NAME',
+  };
 }
 
-export function toggleTheme(current: ThemeMode): ThemeMode {
-  return applyTheme(current === 'dark' ? 'light' : 'dark');
+export function resetStudioVisualDefaults(state: StudioState): StudioState {
+  return {
+    ...createDefaultStudioState(),
+    category: state.category,
+  };
 }
 
-/**
- * Format Date or ISO timestamp strictly as "DD/MM/YYYY" (India default).
- */
-export function formatIndianDate(input: Date | string | number): string {
-  const d = input instanceof Date ? input : new Date(input);
-  if (Number.isNaN(d.getTime())) return '--/--/----';
-  const day = String(d.getDate()).padStart(2, '0');
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const year = d.getFullYear();
-  return `${day}/${month}/${year}`;
+export function sanitizeUpperLabel(raw: string, fallback: string, maxLen = 22): string {
+  const trimmed = String(raw ?? '').trim().slice(0, maxLen);
+  return (trimmed || fallback).toUpperCase();
 }
 
-/**
- * Format Date or ISO timestamp strictly as 12-hour "h:mm AM/PM".
- */
-export function formatTime12Hour(input: Date | string | number): string {
-  const d = input instanceof Date ? input : new Date(input);
-  if (Number.isNaN(d.getTime())) return '--:--';
-  let hours = d.getHours();
-  const period = hours >= 12 ? 'PM' : 'AM';
-  hours = hours % 12 || 12;
-  const mins = String(d.getMinutes()).padStart(2, '0');
-  return `${hours}:${mins} ${period}`;
-}
-
-/**
- * Format timestamp strictly as "DD/MM/YYYY · h:mm AM/PM".
- */
-export function formatHistoryTimestamp(input: Date | string | number): string {
-  return `${formatIndianDate(input)} · ${formatTime12Hour(input)}`;
-}
-
-/**
- * Parse hash route into a typed AppRoute. Defaults to 'dashboard'.
- */
-export function parseHashRoute(hash: string): AppRoute {
+export function parseAppRoute(hash: string): AppRoute {
   const cleaned = String(hash ?? '').replace(/^#\/?/, '').split('?')[0].trim().toLowerCase();
   if (cleaned === 'studio') return 'studio';
   if (cleaned === 'auth' || cleaned === 'signin' || cleaned === 'login') return 'auth';
@@ -205,25 +155,7 @@ export function parseHashRoute(hash: string): AppRoute {
   return 'dashboard';
 }
 
-export const RECOMMENDED_RTDB_RULES = `{
-  "rules": {
-    ".read": false,
-    ".write": false,
-    "accounts": {
-      ".read": false,
-      "$username": {
-        ".read": true,
-        ".write": "!data.exists()",
-        ".validate": "newData.hasChildren(['username', 'salt', 'hash', 'iterations', 'createdAt']) && newData.child('username').val() === $username && newData.child('salt').isString() && newData.child('hash').isString() && newData.child('iterations').isNumber() && newData.child('iterations').val() >= 100000"
-      }
-    },
-    "data": {
-      "$username": {
-        "$appId": {
-          ".read": true,
-          ".write": "root.child('accounts').child($username).exists()"
-        }
-      }
-    }
-  }
-}`;
+export function shouldSkipSplashFromSearch(search: string): boolean {
+  const params = new URLSearchParams(search);
+  return params.get('autostart') === '1';
+}

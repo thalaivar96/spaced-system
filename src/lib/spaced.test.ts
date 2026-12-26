@@ -1,24 +1,38 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import {
-  formatIndianDate,
-  formatTime12Hour,
-  formatHistoryTimestamp,
-  getStatusMeta,
-  parseHashRoute,
-  SPACED_MOTTO,
-  SPACED_TOKENS,
-  SPACED_STATUS_ORDER,
-} from './spaced';
-import { normalizeUsername, isValidUsername, isValidPassword } from './validation';
-import {
-  bytesToHex,
-  hexToBytes,
-  generateSaltHex,
-  derivePasswordHashHex,
-  timingSafeEqualHex,
+  FIRESTORE_BASE_URL,
   PBKDF2_ITERATIONS,
-} from './crypto';
+  SESSION_STORAGE_KEY,
+  bytesToHex,
+  decodeAccountDocument,
+  derivePasswordHashHex,
+  encodeAccountFields,
+  generateSaltHex,
+  hexToBytes,
+  isValidPassword,
+  isValidUsername,
+  normalizeUsername,
+  timingSafeEqualHex,
+} from '@spaced/core';
+import {
+  APP_VERSION,
+  HARD_RULES,
+  SPACED_MOTTO,
+  SPACED_STATUS_ORDER,
+  SPACED_TOKENS,
+  createDefaultStudioState,
+  formatIndianDate,
+  formatSpacedTimestamp,
+  formatTime12Hour,
+  getStatusMeta,
+  parseAppRoute,
+  resetStudioVisualDefaults,
+  sanitizeUpperLabel,
+  shouldSkipSplashFromSearch,
+} from './spaced';
 
 test('Periodic Table status scale covers all 7 SPACED codes', () => {
   assert.deepEqual(SPACED_STATUS_ORDER, ['H', 'He', 'Li', 'Be', 'B', 'C', 'Ne']);
@@ -29,36 +43,75 @@ test('Periodic Table status scale covers all 7 SPACED codes', () => {
 });
 
 test('India date/time formatting handles leap years, noon, midnight, and invalid input', () => {
-  assert.equal(formatIndianDate(new Date(2026, 11, 25, 18, 14)), '25/12/2026');
+  assert.equal(formatIndianDate(new Date(2026, 11, 26, 18, 14)), '26/12/2026');
   assert.equal(formatIndianDate(new Date(2024, 1, 29, 0, 5)), '29/02/2024');
   assert.equal(formatIndianDate('invalid'), '--/--/----');
 
-  assert.equal(formatTime12Hour(new Date(2026, 11, 25, 0, 5)), '12:05 AM');
-  assert.equal(formatTime12Hour(new Date(2026, 11, 25, 12, 0)), '12:00 PM');
-  assert.equal(formatTime12Hour(new Date(2026, 11, 25, 17, 8)), '5:08 PM');
-  assert.equal(formatHistoryTimestamp(new Date(2026, 11, 25, 17, 8)), '25/12/2026 · 5:08 PM');
+  assert.equal(formatTime12Hour(new Date(2026, 11, 26, 0, 5)), '12:05 AM');
+  assert.equal(formatTime12Hour(new Date(2026, 11, 26, 12, 0)), '12:00 PM');
+  assert.equal(formatTime12Hour(new Date(2026, 11, 26, 17, 8)), '5:08 PM');
+  assert.equal(formatSpacedTimestamp(new Date(2026, 11, 26, 17, 8)), '26/12/2026 · 5:08 PM');
 });
 
-test('Hash route parser safely handles empty, query strings, and aliases', () => {
-  assert.equal(parseHashRoute(''), 'dashboard');
-  assert.equal(parseHashRoute('#/'), 'dashboard');
-  assert.equal(parseHashRoute('#/studio?tab=buttons'), 'studio');
-  assert.equal(parseHashRoute('#/auth'), 'auth');
-  assert.equal(parseHashRoute('#/signin'), 'auth');
-  assert.equal(parseHashRoute('#/settings'), 'settings');
-  assert.equal(parseHashRoute('#/about'), 'settings');
-  assert.equal(parseHashRoute('#/nonexistent'), 'dashboard');
+test('Hash route parser and splash query helper handle aliases cleanly', () => {
+  assert.equal(parseAppRoute(''), 'dashboard');
+  assert.equal(parseAppRoute('#/'), 'dashboard');
+  assert.equal(parseAppRoute('#/studio?tab=buttons'), 'studio');
+  assert.equal(parseAppRoute('#/auth'), 'auth');
+  assert.equal(parseAppRoute('#/signin'), 'auth');
+  assert.equal(parseAppRoute('#/settings'), 'settings');
+  assert.equal(parseAppRoute('#/about'), 'settings');
+  assert.equal(parseAppRoute('#/nonexistent'), 'dashboard');
+  assert.equal(shouldSkipSplashFromSearch('?autostart=1'), true);
+  assert.equal(shouldSkipSplashFromSearch(''), false);
 });
 
-test('Username and password validation enforce RTDB constraints', () => {
+test('Studio pure state helpers reset visual props while keeping active category', () => {
+  const dirty = {
+    ...createDefaultStudioState(),
+    category: 'inputs' as const,
+    previewThemeOverride: 'light' as const,
+    primaryLabel: 'SAVE',
+  };
+  const reset = resetStudioVisualDefaults(dirty);
+  assert.equal(reset.category, 'inputs');
+  assert.equal(reset.previewThemeOverride, 'sync');
+  assert.equal(reset.primaryLabel, 'CONTINUE');
+  assert.equal(sanitizeUpperLabel('  custom key ', 'FALLBACK'), 'CUSTOM KEY');
+  assert.equal(sanitizeUpperLabel('   ', 'FALLBACK'), 'FALLBACK');
+});
+
+test('Username, password, and Firestore REST payload encoding match @spaced/core spec', () => {
+  assert.equal(APP_VERSION, 'v1.4.0');
+  assert.equal(SESSION_STORAGE_KEY, 'spaced:session');
+  assert.equal(
+    FIRESTORE_BASE_URL,
+    'https://firestore.googleapis.com/v1/projects/spaced-2027/databases/(default)/documents'
+  );
   assert.equal(normalizeUsername('  SPACED_User '), 'spaced_user');
   assert.equal(isValidUsername('spaced_01'), true);
   assert.equal(isValidUsername('a-b'), true);
   assert.equal(isValidUsername('ab'), false);
-  assert.equal(isValidUsername('user.name'), false); // RTDB forbids '.'
-  assert.equal(isValidUsername('UPPER'), false); // must normalize first
+  assert.equal(isValidUsername('user.name'), false);
   assert.equal(isValidPassword('12345'), false);
   assert.equal(isValidPassword('123456'), true);
+
+  const encoded = encodeAccountFields({
+    username: 'spaced_01',
+    salt: 'a'.repeat(32),
+    hash: 'b'.repeat(64),
+    iterations: 100000,
+    createdAt: '2026-12-26T10:00:00.000Z',
+  });
+  assert.equal(encoded.fields.iterations.integerValue, '100000');
+  const decoded = decodeAccountDocument(encoded);
+  assert.deepEqual(decoded, {
+    username: 'spaced_01',
+    salt: 'a'.repeat(32),
+    hash: 'b'.repeat(64),
+    iterations: 100000,
+    createdAt: '2026-12-26T10:00:00.000Z',
+  });
 });
 
 test('PBKDF2-HMAC-SHA256 hex round-trip and constant-time equality match spec', async () => {
@@ -68,24 +121,28 @@ test('PBKDF2-HMAC-SHA256 hex round-trip and constant-time equality match spec', 
   assert.equal(hexToBytes('xyz'), null);
 
   const salt = generateSaltHex();
-  assert.equal(salt.length, 32); // 16 bytes hex
+  assert.equal(salt.length, 32);
 
   const hashA = await derivePasswordHashHex('spaced-test-pw', salt, PBKDF2_ITERATIONS);
   const hashB = await derivePasswordHashHex('spaced-test-pw', salt, PBKDF2_ITERATIONS);
   const hashC = await derivePasswordHashHex('wrong-password', salt, PBKDF2_ITERATIONS);
 
-  assert.equal(hashA.length, 64); // 32 bytes hex
+  assert.equal(hashA.length, 64);
   assert.equal(timingSafeEqualHex(hashA, hashB), true);
   assert.equal(timingSafeEqualHex(hashA, hashC), false);
 });
 
-test('SPACED tokens and motto define pure monochrome dark/light polarity', () => {
+test('SPACED v1.4.0 tokens, motto, hard rules, and composed Firestore rules align', () => {
   assert.equal(SPACED_MOTTO, 'Is this ultra-lightweight?');
   assert.equal(SPACED_TOKENS.length, 15);
-  const bgBase = SPACED_TOKENS.find((t) => t.cssVar === '--bg-base');
-  const textPrimary = SPACED_TOKENS.find((t) => t.cssVar === '--text-primary');
-  assert.equal(bgBase?.dark, '#0E0E0E');
-  assert.equal(bgBase?.light, '#F4F4F4');
-  assert.equal(textPrimary?.dark, '#EAEAEA');
-  assert.equal(textPrimary?.light, '#141414');
+  assert.equal(
+    HARD_RULES.some((r) => r.title === 'FIRESTORE-ONLY AUTH'),
+    true
+  );
+
+  const rules = fs.readFileSync(path.resolve(process.cwd(), 'firestore.rules'), 'utf8');
+  assert.equal(rules.includes('match /accounts/{username}'), true);
+  assert.equal(rules.includes('match /system/{docId}'), true);
+  assert.equal(rules.includes('allow update, delete: if false;'), true);
+  assert.equal(rules.includes('allow list: if false;'), true);
 });

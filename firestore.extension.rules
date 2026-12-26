@@ -1,0 +1,22 @@
+// App-Specific Firestore Subcollection Extension for SPACED / SYSTEM
+// Composed into firestore.rules via `@spaced/core` (`npm run compose-rules`).
+
+match /system/{docId} {
+  allow get: if isValidUsername(username);
+  allow list: if false;
+
+  allow create: if isValidUsername(username)
+    && accountExists(username)
+    && incoming().keys().hasAll(['updatedAt'])
+    && incoming().updatedAt is string
+    && incoming().updatedAt.size() >= 10
+    && incoming().updatedAt.size() <= 40;
+
+  allow update: if isValidUsername(username)
+    && accountExists(username)
+    && incoming().updatedAt is string
+    && incoming().updatedAt.size() >= 10
+    && incoming().updatedAt.size() <= 40;
+
+  allow delete: if false;
+}

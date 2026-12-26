@@ -35,8 +35,11 @@ jobs:
             npm install
           fi
 
+      - name: Compose Firestore rules
+        run: npm run compose-rules
+
       - name: Run unit tests
-        run: npx tsx --test src/lib/spaced.test.ts
+        run: npm test
 
       - name: Typecheck
         run: npm run lint
