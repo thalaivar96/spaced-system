@@ -1,4 +1,8 @@
-import type { SpacedSession } from '@spaced/core';
+import {
+  createFloatingNavBar,
+  type FloatingNavHandle,
+  type SpacedSession,
+} from '@spaced/core';
 import { el } from '../lib/dom';
 import {
   iconDownload,
@@ -9,7 +13,6 @@ import {
   iconSettings,
   iconSun,
 } from '../lib/icons';
-import { createNavDock, type NavDockHandle } from '../lib/nav-dock';
 import { pwaController } from '../lib/pwa-install';
 import { formatShortUsername, type AppRoute, type ThemeMode } from '../lib/spaced';
 
@@ -30,8 +33,8 @@ const DESKTOP_NAV: readonly { route: AppRoute; label: string }[] = [
 export function createMobileNavDock(
   route: AppRoute,
   onNavigate: (route: AppRoute) => void
-): NavDockHandle {
-  const dock = createNavDock({
+): FloatingNavHandle {
+  const dock = createFloatingNavBar({
     items: [
       { id: 'dashboard', label: 'HOME', icon: () => iconHome(18) },
       { id: 'studio', label: 'STUDIO', icon: () => iconLayers(18) },

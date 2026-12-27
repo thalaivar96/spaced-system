@@ -1,5 +1,9 @@
+import {
+  createFloatingNavBar,
+  type FloatingNavShape,
+  type FloatingNavSurface,
+} from '@spaced/core';
 import { clearChildren, createStatusBadge, createSwitchControl, el } from '../lib/dom';
-import { createNavDock, type NavDockShape, type NavDockSurface } from '../lib/nav-dock';
 import {
   iconBookmark,
   iconBox,
@@ -97,8 +101,8 @@ export function renderStudioView({ globalTheme, onNotify }: StudioViewOptions): 
   let activeGhost: 'cancel' | 'source' = 'source';
   let iconClicks = 0;
   let bottomTab: (typeof BOTTOM_TABS)[number]['id'] = 'calendar';
-  let dockShape: NavDockShape = 'pill';
-  let dockSurface: NavDockSurface = 'glass';
+  let dockShape: FloatingNavShape = 'pill';
+  let dockSurface: FloatingNavSurface = 'glass';
   let sidebarItem: (typeof SIDEBAR_ITEMS)[number]['id'] = 'account';
   let segment: (typeof SEGMENT_OPTIONS)[number] = 'ALL';
   let crumbDepth = 4;
@@ -653,7 +657,7 @@ export function renderStudioView({ globalTheme, onNotify }: StudioViewOptions): 
     glassBackdrop.appendChild(rowBot);
     bottomStage.appendChild(glassBackdrop);
 
-    const dock = createNavDock({
+    const dock = createFloatingNavBar({
       items: BOTTOM_TABS,
       activeId: bottomTab,
       ariaLabel: 'Studio bottom navigation preview',

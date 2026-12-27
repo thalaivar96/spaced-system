@@ -109,6 +109,9 @@ declare module '@spaced/core' {
     className?: string;
   }): { shell: HTMLDivElement; header: HTMLElement; main: HTMLElement };
 
+  export type FloatingNavShape = 'pill' | 'spaced';
+  export type FloatingNavSurface = 'glass' | 'solid';
+
   export interface FloatingNavItem {
     id: string;
     label: string;
@@ -123,12 +126,16 @@ declare module '@spaced/core' {
     ariaLabel?: string;
     useCurrentPage?: boolean;
     inline?: boolean;
+    shape?: FloatingNavShape;
+    surface?: FloatingNavSurface;
     onSelect?: (id: string) => void;
   }
 
   export interface FloatingNavHandle {
     element: HTMLElement;
     setActive: (nextId: string) => void;
+    setShape: (nextShape: FloatingNavShape) => void;
+    setSurface: (nextSurface: FloatingNavSurface) => void;
   }
 
   export function createFloatingNavBar(options?: FloatingNavOptions): FloatingNavHandle;
@@ -138,6 +145,8 @@ declare module '@spaced/core' {
     activeId?: string;
     ariaLabel?: string;
     useCurrentPage?: boolean;
+    shape?: FloatingNavShape;
+    surface?: FloatingNavSurface;
     onSelect?: (id: string) => void;
   }): HTMLElement;
 

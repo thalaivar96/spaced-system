@@ -13,7 +13,7 @@
     "test": "tsx --test src/lib/spaced.test.ts"
   },
   "dependencies": {
-    "@spaced/core": "github:thalaivar96/spaced-core#v1.1.0"
+    "@spaced/core": "github:thalaivar96/spaced-core#v1.2.0"
   },
   "devDependencies": {
     "@types/node": "^22.14.0",
