@@ -59,6 +59,80 @@
   }
 }
 
+/* Viewport-Locked Shell with Enclosed Internal Scroll (Prevents Pull-to-Refresh) */
+html,
+body {
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  overscroll-behavior-y: none;
+}
+
+.system-shell {
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.system-header {
+  position: relative;
+  top: auto;
+  flex: 0 0 auto;
+  height: calc(56px + env(safe-area-inset-top));
+  padding-top: env(safe-area-inset-top);
+}
+
+.system-main {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 20px max(16px, calc((100% - 1360px) / 2 + 16px)) max(96px, calc(env(safe-area-inset-bottom) + 92px));
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.system-main::-webkit-scrollbar {
+  width: 5px;
+}
+
+.system-main::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.system-main::-webkit-scrollbar-thumb {
+  background-color: var(--border-strong);
+  border-radius: 999px;
+}
+
+.system-main::-webkit-scrollbar-thumb:hover {
+  background-color: var(--text-muted);
+}
+
+@media (min-width: 640px) {
+  .system-main {
+    padding: 24px max(24px, calc((100% - 1360px) / 2 + 24px)) max(96px, calc(env(safe-area-inset-bottom) + 92px));
+  }
+}
+
+@media (min-width: 768px) {
+  .system-header {
+    height: calc(58px + env(safe-area-inset-top));
+  }
+  .system-main {
+    padding: 32px max(24px, calc((100% - 1360px) / 2 + 24px)) 48px;
+  }
+}
+
 /* Shared Layout & Typography Utilities */
 .stack-lg {
   display: flex;
@@ -519,6 +593,10 @@
   .studio-workspace {
     grid-template-columns: 230px minmax(0, 1fr);
   }
+  .studio-workspace > aside {
+    position: sticky;
+    top: 20px;
+  }
 }
 
 .studio-sidebar-sticky {
@@ -536,8 +614,6 @@
 
 @media (min-width: 1024px) {
   .studio-sidebar-sticky {
-    position: sticky;
-    top: 78px;
     display: flex;
     flex-direction: column;
   }
@@ -871,8 +947,8 @@
 .sdock.is-glass {
   background-color: rgba(22, 22, 22, 0.56);
   border-color: rgba(234, 234, 234, 0.22);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
 }
 
 html[data-theme='light'] .sdock.is-glass,

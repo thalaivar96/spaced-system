@@ -52,6 +52,8 @@ const router = createHashRouter({
   defaultRoute: 'dashboard',
   enableEscapeBack: false,
   onChange: () => {
+    const mainEl = shellMount.querySelector('.system-main');
+    if (mainEl) mainEl.scrollTop = 0;
     window.scrollTo({ top: 0, behavior: 'auto' });
     render();
   },

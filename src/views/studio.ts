@@ -1278,8 +1278,9 @@ export function renderStudioView({ globalTheme, onNotify }: StudioViewOptions): 
   }
 
   function renderStageSections(): void {
-    const prevY = window.scrollY;
-    const prevX = window.scrollX;
+    const scrollHost = stage.closest('.system-main') as HTMLElement | null;
+    const prevY = scrollHost ? scrollHost.scrollTop : window.scrollY;
+    const prevX = scrollHost ? scrollHost.scrollLeft : window.scrollX;
     const prevHeight = stage.offsetHeight;
     if (prevHeight > 0) {
       stage.style.minHeight = `${prevHeight}px`;
@@ -1295,7 +1296,11 @@ export function renderStudioView({ globalTheme, onNotify }: StudioViewOptions): 
 
     stage.replaceChildren(...nextSections);
     stage.style.minHeight = '';
-    if (window.scrollY !== prevY || window.scrollX !== prevX) {
+    if (scrollHost) {
+      if (scrollHost.scrollTop !== prevY || scrollHost.scrollLeft !== prevX) {
+        scrollHost.scrollTo({ top: prevY, left: prevX, behavior: 'auto' });
+      }
+    } else if (window.scrollY !== prevY || window.scrollX !== prevX) {
       window.scrollTo({ top: prevY, left: prevX, behavior: 'auto' });
     }
   }
