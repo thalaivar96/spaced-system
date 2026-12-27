@@ -52,6 +52,12 @@
   text-decoration: none;
 }
 
+@media (min-width: 768px) {
+  .fnav-dock.mobile-bottom-nav {
+    display: none;
+  }
+}
+
 /* Shared Layout & Typography Utilities */
 .stack-lg {
   display: flex;
