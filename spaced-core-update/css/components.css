@@ -167,14 +167,25 @@
   width: 100%;
   max-width: 392px;
   padding: 5px 6px;
-  background-color: var(--glass-bg);
+  background-color: transparent;
   border: 1px solid var(--glass-border);
   border-radius: 999px;
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
   min-width: 0;
   flex-shrink: 0;
   transition: background-color 140ms ease, border-color 140ms ease, border-radius 140ms ease;
+}
+
+.fnav-dock::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-color: var(--glass-bg);
+  background-clip: padding-box;
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
 }
 
 .fnav-dock.is-inline {
@@ -189,12 +200,15 @@
 .fnav-dock.is-solid {
   background-color: var(--bg-surface);
   border-color: var(--border-strong);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
+}
+
+.fnav-dock.is-solid::before {
+  content: none;
 }
 
 .fnav-track {
   position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: repeat(var(--fnav-count, 4), minmax(0, 1fr));
   align-items: stretch;

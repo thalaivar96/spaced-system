@@ -140,11 +140,14 @@ test('theme tokens, sliding pill glass dock styles, enclosed internal scroll, an
   assert.ok(componentsCss.includes('.fnav-track'));
   assert.ok(componentsCss.includes('.fnav-indicator'));
   assert.ok(componentsCss.includes('border-radius: 999px;'));
+  assert.ok(componentsCss.includes('.fnav-dock::before'));
+  assert.ok(componentsCss.includes('-webkit-backdrop-filter: blur(22px);'));
   assert.ok(componentsCss.includes('backdrop-filter: blur(22px);'));
   assert.ok(componentsCss.includes('max-width: 392px;'));
   assert.ok(!componentsCss.includes('fnavLabelIn'));
   assert.ok(!componentsCss.includes('fnav-icon-filled'));
   assert.ok(shellCss.includes('.fnav-dock.mobile-bottom-nav'));
+  assert.ok(shellCss.includes('margin-inline: auto;'));
   assert.ok(shellCss.includes('overflow-y: auto;'));
   assert.ok(shellCss.includes('overscroll-behavior: contain;'));
   assert.ok(shellCss.includes('max-height: 100dvh;'));

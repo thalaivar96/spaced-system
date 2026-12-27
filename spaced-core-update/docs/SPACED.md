@@ -61,6 +61,8 @@ Rules:
 | `btn-disabled-bg` | `#262626` | Disabled primary button fill |
 | `glass-bg` | `rgba(22, 22, 22, 0.56)` | Floating monochrome glass dock surface (zero gradients) |
 | `glass-border` | `rgba(234, 234, 234, 0.22)` | Floating monochrome glass dock hairline border |
+| `glass-active-bg` | `rgba(234, 234, 234, 0.12)` | Active sliding indicator fill on glass dock |
+| `glass-active-border` | `rgba(234, 234, 234, 0.24)` | Active sliding indicator border on glass dock |
 
 ### Light Theme (Optional Toggle Only — Pure Monochrome)
 Default MUST always be Dark. Offer an optional monochrome Light toggle in Settings (stored globally under `spaced:theme` on web):
@@ -76,6 +78,8 @@ Default MUST always be Dark. Offer an optional monochrome Light toggle in Settin
 | `btn-primary-fg` | `#F4F4F4` | Text/icons inside primary button |
 | `glass-bg` | `rgba(255, 255, 255, 0.58)` | Floating monochrome glass dock surface (light) |
 | `glass-border` | `rgba(20, 20, 20, 0.18)` | Floating monochrome glass dock border (light) |
+| `glass-active-bg` | `rgba(20, 20, 20, 0.08)` | Active sliding indicator fill on glass dock (light) |
+| `glass-active-border` | `rgba(20, 20, 20, 0.18)` | Active sliding indicator border on glass dock (light) |
 
 ### Muted Semantic Exception (Minimal Use Only)
 Monochrome UI with desaturated accents strictly for errors, warnings, or irreversible destructive actions:
@@ -194,7 +198,7 @@ Use `rules/firestore.base.rules` (and `spaced-compose-rules` when adding app sub
 ### C. Header Mark, Navigation & Scope
 - **Header mark:** Quiet top label — `SPACED / {APP NAME}` (`SPACED` in `#9A9A9A`, app name in `#EAEAEA`). On multi-view desktop headers, give the left brand container a fixed slot width (`196px`) so center-aligned nav links never shift horizontally when routes change. On mobile (`< 768px`), render signed-in account buttons as a compact `40x40px` 2-character uppercase chip matching icon button size.
 - **Viewport-Locked Enclosed Internal Scroll (Mandatory):** SPACED apps must never scroll the root document (`html`/`body`). Lock the outer shell to `100dvh` (`overflow: hidden; overscroll-behavior: none;`), keep the header and footer/dock outside the scrollable region, and enclose all scrollable content inside `.system-main` or `.page-main` (`flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;`). This keeps headers pinned, blocks browser pull-to-refresh reloads, and separates content scroll physics from shell chrome.
-- **Floating Navigation Dock (Pill + Monochrome Glass Default):** Anchor navigation as a centered floating dock (`width: min(392px, calc(100% - 24px))`, never full desktop width) above the bottom safe area (`max(12px, env(safe-area-inset-bottom))`). Tabs use equal flexible grid slots (`grid-template-columns: repeat(N, minmax(0, 1fr))`) with `1.5px` outline-only monochrome icons stacked above `ALL UPPERCASE` labels (`10px`, `0.06em` tracking). Switching tabs glides a single sliding monochrome highlight (`transform: translateX(calc(index * 100%))`, `180ms cubic-bezier(0.22, 1, 0.36, 1)`) without expanding or shifting tab positions. Default appearance is pill capsule (`999px`) with translucent monochrome glass (`--glass-bg`, `--glass-border`, `backdrop-filter: blur(22px)`, zero gradients); optional `.is-spaced` and `.is-solid` modifiers are supported. Multi-view desktop shells using a top nav hide `.fnav-dock.mobile-bottom-nav` at `>= 768px`.
+- **Floating Navigation Dock (Pill + Monochrome Glass Default):** Anchor navigation as a centered floating dock (`width: min(392px, calc(100% - 24px))`, never full desktop width) above the bottom safe area (`max(12px, env(safe-area-inset-bottom))`). Tabs use equal flexible grid slots (`grid-template-columns: repeat(N, minmax(0, 1fr))`) with `1.5px` outline-only monochrome icons stacked above `ALL UPPERCASE` labels (`10px`, `0.06em` tracking). Switching tabs glides a single sliding monochrome highlight (`transform: translateX(calc(index * 100%))`, `180ms cubic-bezier(0.22, 1, 0.36, 1)`) without expanding or shifting tab positions; keep the dock mounted outside route swaps so the slide animates across views. Default appearance is pill capsule (`999px`) with translucent monochrome glass (`--glass-bg`, `--glass-border`, `--glass-active-bg`, `--glass-active-border`, `backdrop-filter: blur(22px)`, zero gradients); optional `.is-spaced` (`shape: 'spaced'`) and `.is-solid` (`surface: 'solid'`) modifiers are supported via `createFloatingNavBar` / `createBottomNav` (`setShape()` / `setSurface()`). Multi-view desktop shells using a top nav hide `.fnav-dock.mobile-bottom-nav` at `>= 768px`.
 - **One app = one job:** Strict single-purpose utility scope.
 
 ### D. Mandatory `ABOUT` Section
@@ -235,7 +239,7 @@ Render as pure monochrome bordered badges in `Space Mono`, `8px` radius, `1px so
 - **Routing:** Hash routing (`#/settings`, `#/about`) or in-memory view state—never root `pushState` paths that 404 on refresh.
 - **Storage namespacing:** Prefix app-specific `localStorage` / `IndexedDB` keys with `spaced:{appId}:`. Only two shared global keys exist across sibling apps: **`spaced:session`** and **`spaced:theme`**.
 - **PWA / installable:** `manifest.json` with `"start_url": "./"`, `"scope": "./"`, `"display": "standalone"`, `"theme_color": "#0E0E0E"`, `"background_color": "#0E0E0E"`, monochrome icons, and a service worker with a **unique cache name** (`spaced-{appId}-v{version}`).
-- **Enclosed internal scrolling:** Disable document scroll and pull-to-refresh (`overscroll-behavior-y: none;` on `html, body`; `height: 100dvh; overflow: hidden; overscroll-behavior: none;` on shells via `css/base.css` and `css/shell.css`). Enclose all scrollable page content inside `.system-main` / `.page-main` (`overflow-y: auto; overscroll-behavior: contain;`) with full-width scroll surface (scrollbar at viewport right edge) and responsive horizontal gutters via `padding`. Reset `.system-main.scrollTop = 0` on route navigation.
+- **Enclosed internal scrolling:** Disable document scroll and pull-to-refresh (`overscroll-behavior-y: none;` on `html, body`; `height: 100dvh; overflow: hidden; overscroll-behavior: none;` on shells via `css/base.css` and `css/shell.css`). Enclose all scrollable page content inside `.system-main` / `.page-main` (`overflow-y: auto; overscroll-behavior: contain;`) with full-width scroll surface (scrollbar at viewport right edge) and responsive horizontal gutters via `padding`. Reset `.system-main.scrollTop = 0` on route navigation. Apply `position: sticky` directly to the grid column item (not a shrink-wrapped inner wrapper) for sticky sidebars inside `.system-main`.
 - **Responsive & accessible:** Cleanly usable down to **`360px` width** (no horizontal overflow); keyboard shortcuts (`Enter`, `Esc`, arrow keys) with visible monochrome focus rings.
 
 ### Android Standards (Mandatory)

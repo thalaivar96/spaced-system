@@ -256,8 +256,10 @@ body.is-app-view {
 .fnav-dock.mobile-bottom-nav,
 .mobile-bottom-nav {
   position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  transform: none;
   bottom: max(12px, env(safe-area-inset-bottom));
   z-index: 30;
   width: min(392px, calc(100% - 24px));

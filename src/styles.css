@@ -932,8 +932,10 @@ body {
 
 .sdock.mobile-bottom-nav {
   position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  transform: none;
   bottom: max(12px, env(safe-area-inset-bottom));
   z-index: 30;
   width: min(392px, calc(100% - 24px));
@@ -945,25 +947,46 @@ body {
 }
 
 .sdock.is-glass {
-  background-color: rgba(22, 22, 22, 0.56);
+  background-color: transparent;
   border-color: rgba(234, 234, 234, 0.22);
-  backdrop-filter: blur(22px);
+}
+
+.sdock.is-glass::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-color: rgba(22, 22, 22, 0.56);
+  background-clip: padding-box;
   -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
 }
 
 html[data-theme='light'] .sdock.is-glass,
 [data-preview-theme='light'] .sdock.is-glass {
-  background-color: rgba(255, 255, 255, 0.58);
+  background-color: transparent;
   border-color: rgba(20, 20, 20, 0.18);
 }
 
+html[data-theme='light'] .sdock.is-glass::before,
+[data-preview-theme='light'] .sdock.is-glass::before {
+  background-color: rgba(255, 255, 255, 0.58);
+}
+
 [data-preview-theme='dark'] .sdock.is-glass {
-  background-color: rgba(22, 22, 22, 0.56);
+  background-color: transparent;
   border-color: rgba(234, 234, 234, 0.22);
+}
+
+[data-preview-theme='dark'] .sdock.is-glass::before {
+  background-color: rgba(22, 22, 22, 0.56);
 }
 
 .sdock-track {
   position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: repeat(var(--sdock-count, 4), minmax(0, 1fr));
   align-items: stretch;
