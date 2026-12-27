@@ -1,24 +1,20 @@
-import { createFloatingNavBar } from '@spaced/core';
 import { clearChildren, createStatusBadge, createSwitchControl, el } from '../lib/dom';
+import { createNavDock, type NavDockShape, type NavDockSurface } from '../lib/nav-dock';
 import {
   iconBookmark,
   iconBox,
   iconCalendar,
-  iconCalendarFilled,
   iconChevronDown,
   iconChevronRight,
   iconCompass,
   iconHome,
-  iconHomeFilled,
   iconLayers,
   iconLock,
   iconMinus,
   iconPlus,
   iconReset,
   iconSearch,
-  iconSearchFilled,
   iconSettings,
-  iconSettingsFilled,
   iconShare,
   iconSliders,
   iconSquare,
@@ -57,26 +53,22 @@ const BOTTOM_TABS = [
   {
     id: 'home',
     label: 'HOME',
-    outlineIcon: () => iconHome(),
-    filledIcon: () => iconHomeFilled(),
+    icon: () => iconHome(18),
   },
   {
     id: 'calendar',
     label: 'CALENDAR',
-    outlineIcon: () => iconCalendar(18),
-    filledIcon: () => iconCalendarFilled(18),
+    icon: () => iconCalendar(18),
   },
   {
     id: 'search',
     label: 'SEARCH',
-    outlineIcon: () => iconSearch(),
-    filledIcon: () => iconSearchFilled(),
+    icon: () => iconSearch(18),
   },
   {
     id: 'settings',
     label: 'SETTINGS',
-    outlineIcon: () => iconSettings(),
-    filledIcon: () => iconSettingsFilled(),
+    icon: () => iconSettings(18),
   },
 ] as const;
 
@@ -105,6 +97,8 @@ export function renderStudioView({ globalTheme, onNotify }: StudioViewOptions): 
   let activeGhost: 'cancel' | 'source' = 'source';
   let iconClicks = 0;
   let bottomTab: (typeof BOTTOM_TABS)[number]['id'] = 'calendar';
+  let dockShape: NavDockShape = 'pill';
+  let dockSurface: NavDockSurface = 'glass';
   let sidebarItem: (typeof SIDEBAR_ITEMS)[number]['id'] = 'account';
   let segment: (typeof SEGMENT_OPTIONS)[number] = 'ALL';
   let crumbDepth = 4;
@@ -592,24 +586,106 @@ export function renderStudioView({ globalTheme, onNotify }: StudioViewOptions): 
     const grid = el('div', 'studio-nav-grid');
     const left = el('div', 'stack-md');
 
-    // Floating Bottom Navigation Preview
+    // Fixed Icon-Over-Label Floating Dock Prototype (Studio Preview Only)
     const bottomWrap = el('div', 'stack-xs');
-    bottomWrap.appendChild(el('span', 'motto-label', 'MOBILE BOTTOM NAVIGATION BAR (THUMB-ZONE)'));
-    const bottomStage = el('div', 'studio-fnav-stage');
-    const bottomBar = createFloatingNavBar({
+    const bottomHead = el('div', 'row-between');
+    bottomHead.appendChild(el('span', 'motto-label', 'MOBILE BOTTOM NAVIGATION BAR (PREVIEW)'));
+    bottomWrap.appendChild(bottomHead);
+
+    const dockControls = el('div', 'studio-dock-controls');
+
+    const shapeGrp = el('div', 'stack-xs');
+    shapeGrp.appendChild(el('span', 'motto-label', 'SHAPE'));
+    const shapeSeg = el('div', 'segmented-control');
+    shapeSeg.style.backgroundColor = 'var(--bg-base)';
+    const shapeBtns = new Map<'spaced' | 'pill', HTMLButtonElement>();
+    for (const val of ['spaced', 'pill'] as const) {
+      const btn = el('button', 'segmented-item', val.toUpperCase());
+      btn.type = 'button';
+      btn.addEventListener('click', () => {
+        dockShape = val;
+        syncDockPreview();
+      });
+      shapeBtns.set(val, btn);
+      shapeSeg.appendChild(btn);
+    }
+    shapeGrp.appendChild(shapeSeg);
+    dockControls.appendChild(shapeGrp);
+
+    const surfaceGrp = el('div', 'stack-xs');
+    surfaceGrp.appendChild(el('span', 'motto-label', 'SURFACE'));
+    const surfaceSeg = el('div', 'segmented-control');
+    surfaceSeg.style.backgroundColor = 'var(--bg-base)';
+    const surfaceBtns = new Map<'solid' | 'glass', HTMLButtonElement>();
+    for (const val of ['solid', 'glass'] as const) {
+      const btn = el('button', 'segmented-item', val.toUpperCase());
+      btn.type = 'button';
+      btn.addEventListener('click', () => {
+        dockSurface = val;
+        syncDockPreview();
+      });
+      surfaceBtns.set(val, btn);
+      surfaceSeg.appendChild(btn);
+    }
+    surfaceGrp.appendChild(surfaceSeg);
+    dockControls.appendChild(surfaceGrp);
+
+    bottomWrap.appendChild(dockControls);
+
+    const bottomStage = el('div', 'studio-dock-stage');
+
+    // Pure monochrome backdrop lines so translucent glass blur is clearly visible
+    const glassBackdrop = el('div', 'studio-dock-backdrop');
+    glassBackdrop.setAttribute('aria-hidden', 'true');
+    const rowTop = el('div', 'studio-dock-backdrop-row mono');
+    rowTop.appendChild(el('span', '', 'SPACED / SYSTEM'));
+    rowTop.appendChild(el('span', '', 'V1.4.0'));
+    const rowMid = el('div', 'studio-dock-backdrop-row is-muted mono');
+    rowMid.appendChild(el('span', '', 'MONOCHROME'));
+    rowMid.appendChild(el('span', '', '27/12/2026'));
+    const rowBot = el('div', 'studio-dock-backdrop-row mono');
+    rowBot.appendChild(el('span', '', 'ZERO GRADIENTS'));
+    rowBot.appendChild(el('span', '', 'SOLID / GLASS'));
+    glassBackdrop.appendChild(rowTop);
+    glassBackdrop.appendChild(el('div', 'studio-dock-backdrop-block'));
+    glassBackdrop.appendChild(rowMid);
+    glassBackdrop.appendChild(el('div', 'studio-dock-backdrop-block'));
+    glassBackdrop.appendChild(rowBot);
+    bottomStage.appendChild(glassBackdrop);
+
+    const dock = createNavDock({
       items: BOTTOM_TABS,
       activeId: bottomTab,
       ariaLabel: 'Studio bottom navigation preview',
-      inline: true,
+      shape: dockShape,
+      surface: dockSurface,
       onSelect: (id) => {
         bottomTab = id as (typeof BOTTOM_TABS)[number]['id'];
         const selected = BOTTOM_TABS.find((t) => t.id === id);
         if (selected) onNotify(`Tab: ${selected.label}`);
       },
     });
-    bottomStage.appendChild(bottomBar.element);
+    bottomStage.appendChild(dock.element);
     bottomWrap.appendChild(bottomStage);
     left.appendChild(bottomWrap);
+
+    const syncDockPreview = () => {
+      dock.setShape(dockShape);
+      dock.setSurface(dockSurface);
+      bottomStage.classList.toggle('has-glass-backdrop', dockSurface === 'glass');
+
+      for (const [val, btn] of shapeBtns.entries()) {
+        const active = val === dockShape;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      }
+      for (const [val, btn] of surfaceBtns.entries()) {
+        const active = val === dockSurface;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      }
+    };
+    syncDockPreview();
 
     // Segmented Control
     const segWrap = el('div', 'stack-xs');

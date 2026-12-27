@@ -16,7 +16,7 @@ import { APP_ROUTES, type AppRoute, type ThemeMode } from './lib/spaced';
 import { renderAuthRouteView } from './views/auth';
 import { renderDashboardView } from './views/dashboard';
 import { renderSettingsView } from './views/settings';
-import { renderAppShell } from './views/shell';
+import { createMobileNavDock, renderAppShell } from './views/shell';
 import { renderStudioView } from './views/studio';
 
 const rootEl = document.getElementById('app');
@@ -44,6 +44,9 @@ const notify = (message: string, actionLabel?: string, onAction?: () => void) =>
   });
 };
 
+const shellMount = document.createElement('div');
+rootEl.appendChild(shellMount);
+
 const router = createHashRouter({
   routes: APP_ROUTES,
   defaultRoute: 'dashboard',
@@ -54,6 +57,12 @@ const router = createHashRouter({
   },
 });
 router.start();
+
+const mobileDock = createMobileNavDock(
+  router.getRoute() as AppRoute,
+  (next) => router.navigate(next)
+);
+rootEl.appendChild(mobileDock.element);
 
 function handleToggleTheme(): void {
   theme = toggleTheme(theme);
@@ -120,8 +129,8 @@ function render(): void {
     });
   }
 
-  clearChildren(rootEl);
-  rootEl.appendChild(
+  clearChildren(shellMount);
+  shellMount.appendChild(
     renderAppShell({
       route,
       theme,
@@ -134,6 +143,7 @@ function render(): void {
       content,
     })
   );
+  mobileDock.setActive(route);
 }
 
 render();

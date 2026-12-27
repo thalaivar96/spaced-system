@@ -1,18 +1,15 @@
-import { createFloatingNavBar, type SpacedSession } from '@spaced/core';
+import type { SpacedSession } from '@spaced/core';
 import { el } from '../lib/dom';
 import {
   iconDownload,
   iconHome,
-  iconHomeFilled,
   iconLayers,
-  iconLayersFilled,
   iconLock,
-  iconLockFilled,
   iconMoon,
   iconSettings,
-  iconSettingsFilled,
   iconSun,
 } from '../lib/icons';
+import { createNavDock, type NavDockHandle } from '../lib/nav-dock';
 import { pwaController } from '../lib/pwa-install';
 import { formatShortUsername, type AppRoute, type ThemeMode } from '../lib/spaced';
 
@@ -29,6 +26,28 @@ const DESKTOP_NAV: readonly { route: AppRoute; label: string }[] = [
   { route: 'auth', label: 'AUTH' },
   { route: 'settings', label: 'SETTINGS' },
 ];
+
+export function createMobileNavDock(
+  route: AppRoute,
+  onNavigate: (route: AppRoute) => void
+): NavDockHandle {
+  const dock = createNavDock({
+    items: [
+      { id: 'dashboard', label: 'HOME', icon: () => iconHome(18) },
+      { id: 'studio', label: 'STUDIO', icon: () => iconLayers(18) },
+      { id: 'auth', label: 'AUTH', icon: () => iconLock(18) },
+      { id: 'settings', label: 'SETTINGS', icon: () => iconSettings(18) },
+    ],
+    activeId: route,
+    ariaLabel: 'Mobile navigation',
+    shape: 'pill',
+    surface: 'glass',
+    useCurrentPage: true,
+    onSelect: (id) => onNavigate(id as AppRoute),
+  });
+  dock.element.classList.add('mobile-bottom-nav');
+  return dock;
+}
 
 export interface AppShellOptions {
   route: AppRoute;
@@ -130,42 +149,6 @@ export function renderAppShell({
   const main = el('main', 'system-main');
   main.appendChild(content);
   shell.appendChild(main);
-
-  // Mobile Thumb-Zone Floating Bottom Bar
-  const mobileNav = createFloatingNavBar({
-    items: [
-      {
-        id: 'dashboard',
-        label: 'HOME',
-        outlineIcon: iconHome,
-        filledIcon: iconHomeFilled,
-      },
-      {
-        id: 'studio',
-        label: 'STUDIO',
-        outlineIcon: () => iconLayers(18),
-        filledIcon: () => iconLayersFilled(18),
-      },
-      {
-        id: 'auth',
-        label: 'AUTH',
-        outlineIcon: () => iconLock(18),
-        filledIcon: () => iconLockFilled(18),
-      },
-      {
-        id: 'settings',
-        label: 'SETTINGS',
-        outlineIcon: iconSettings,
-        filledIcon: iconSettingsFilled,
-      },
-    ],
-    activeId: route,
-    ariaLabel: 'Mobile navigation',
-    useCurrentPage: true,
-    onSelect: (id) => onNavigate(id as AppRoute),
-  });
-  mobileNav.element.classList.add('mobile-bottom-nav');
-  shell.appendChild(mobileNav.element);
 
   return shell;
 }
