@@ -86,7 +86,17 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
+}
+
+.system-header .brand-mark {
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.system-header .brand-mark .app-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .system-nav {
@@ -138,6 +148,9 @@
 }
 
 .system-session-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   height: 36px;
   padding: 0 12px;
   border-radius: 8px;
@@ -153,6 +166,23 @@
   overflow: hidden;
   text-overflow: ellipsis;
   transition: border-color 100ms ease, background-color 100ms ease;
+}
+
+.system-session-btn.is-signed-in {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
+}
+
+.system-session-btn .session-label-short {
+  display: inline;
+}
+
+.system-session-btn .session-label-full {
+  display: none;
 }
 
 .system-session-btn:hover {
@@ -197,8 +227,38 @@
   .system-header {
     height: 58px;
   }
+  .system-header-inner {
+    display: grid;
+    grid-template-columns: minmax(196px, 1fr) auto minmax(196px, 1fr);
+    align-items: center;
+    gap: 16px;
+  }
+  .system-header .brand-mark {
+    width: 196px;
+    justify-self: start;
+  }
   .system-nav {
     display: flex;
+    justify-self: center;
+  }
+  .system-header-actions {
+    justify-self: end;
+  }
+  .system-session-btn.is-signed-in {
+    width: auto;
+    height: 36px;
+    padding: 0 12px;
+    max-width: 150px;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+  }
+  .system-session-btn .session-label-short {
+    display: none;
+  }
+  .system-session-btn .session-label-full {
+    display: inline;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .system-main {
     padding: 32px 24px 48px;
@@ -351,6 +411,13 @@
 .btn-compact {
   height: 40px;
   padding: 0 16px;
+  font-size: 11px;
+  border-radius: var(--radius-control);
+}
+
+.btn-chip {
+  height: 36px;
+  padding: 0 14px;
   font-size: 11px;
   border-radius: var(--radius-control);
 }
@@ -788,6 +855,10 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
+}
+
+.studio-crumb-head {
+  min-height: 24px;
 }
 
 .btn-sim-hover.btn-primary {

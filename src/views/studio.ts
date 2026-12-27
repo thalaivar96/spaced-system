@@ -444,6 +444,13 @@ export function renderStudioView({ globalTheme, onNotify }: StudioViewOptions): 
     const ghostRow = el('div', 'row-wrap');
     ghostRow.style.gap = '20px';
 
+    const ghostBtns = new Map<'cancel' | 'source', HTMLButtonElement>();
+    const syncGhostBtns = () => {
+      for (const [id, b] of ghostBtns.entries()) {
+        b.classList.toggle('is-active', activeGhost === id);
+      }
+    };
+
     for (const [id, lbl, note] of [
       ['cancel', 'CANCEL', 'Cancelled'],
       ['source', 'VIEW SOURCE', 'Viewing source'],
@@ -456,9 +463,10 @@ export function renderStudioView({ globalTheme, onNotify }: StudioViewOptions): 
       btn.type = 'button';
       btn.addEventListener('click', () => {
         activeGhost = id;
+        syncGhostBtns();
         onNotify(note);
-        renderStageSections();
       });
+      ghostBtns.set(id, btn);
       ghostRow.appendChild(btn);
     }
     ghostWrap.appendChild(ghostRow);
@@ -468,9 +476,12 @@ export function renderStudioView({ globalTheme, onNotify }: StudioViewOptions): 
     const iconWrap = el('div', 'stack-xs');
     const iconHead = el('div', 'row-between');
     iconHead.appendChild(el('span', 'motto-label', 'ICON ACTION BUTTON (1.5PX STROKE)'));
-    if (iconClicks > 0) {
-      iconHead.appendChild(el('span', 'section-kicker mono', `${iconClicks} clicks`));
-    }
+    const iconCountBadge = el(
+      'span',
+      'section-kicker mono',
+      iconClicks > 0 ? `${iconClicks} clicks` : ''
+    );
+    iconHead.appendChild(iconCountBadge);
     iconWrap.appendChild(iconHead);
 
     const iconRow = el('div', 'row-wrap');
@@ -486,8 +497,8 @@ export function renderStudioView({ globalTheme, onNotify }: StudioViewOptions): 
       btn.appendChild(ico());
       btn.addEventListener('click', () => {
         iconClicks += 1;
+        iconCountBadge.textContent = `${iconClicks} clicks`;
         onNotify(lbl);
-        renderStageSections();
       });
       iconRow.appendChild(btn);
     }
@@ -502,38 +513,44 @@ export function renderStudioView({ globalTheme, onNotify }: StudioViewOptions): 
       el('span', 'motto-label', 'DESTRUCTIVE ACTION (MUTED EXCEPTION — IRREVERSIBLE ONLY)')
     );
     const dangerRow = el('div', 'row-wrap');
-    const delBtn = el('button', 'btn-danger-ghost', 'DELETE RECORD');
-    delBtn.type = 'button';
-    delBtn.addEventListener('click', () => {
-      confirmingPurge = true;
-      renderStageSections();
-    });
-    dangerRow.appendChild(delBtn);
 
-    if (confirmingPurge) {
-      const confirmBtn = el('button', 'btn btn-danger btn-compact', 'CONFIRM PURGE');
-      confirmBtn.type = 'button';
-      confirmBtn.addEventListener('click', () => {
-        confirmingPurge = false;
-        renderStageSections();
-        onNotify('Record purged (demo)', 'UNDO', () => onNotify('Restored'));
+    const renderDangerRow = () => {
+      clearChildren(dangerRow);
+      const delBtn = el('button', 'btn-danger-ghost', 'DELETE RECORD');
+      delBtn.type = 'button';
+      delBtn.addEventListener('click', () => {
+        confirmingPurge = true;
+        renderDangerRow();
       });
-      dangerRow.appendChild(confirmBtn);
+      dangerRow.appendChild(delBtn);
 
-      const keepBtn = el('button', 'btn-ghost', 'KEEP');
-      keepBtn.type = 'button';
-      keepBtn.addEventListener('click', () => {
-        confirmingPurge = false;
-        renderStageSections();
-      });
-      dangerRow.appendChild(keepBtn);
-    } else {
-      const previewDanger = el('span', 'studio-state-chip', 'CONFIRM PURGE');
-      previewDanger.style.border = '1px solid var(--semantic-error)';
-      previewDanger.style.color = 'var(--semantic-error)';
-      previewDanger.style.opacity = '0.7';
-      dangerRow.appendChild(previewDanger);
-    }
+      if (confirmingPurge) {
+        const confirmBtn = el('button', 'btn btn-danger btn-chip', 'CONFIRM PURGE');
+        confirmBtn.type = 'button';
+        confirmBtn.addEventListener('click', () => {
+          confirmingPurge = false;
+          renderDangerRow();
+          onNotify('Record purged (demo)', 'UNDO', () => onNotify('Restored'));
+        });
+        dangerRow.appendChild(confirmBtn);
+
+        const keepBtn = el('button', 'btn-ghost', 'KEEP');
+        keepBtn.type = 'button';
+        keepBtn.addEventListener('click', () => {
+          confirmingPurge = false;
+          renderDangerRow();
+        });
+        dangerRow.appendChild(keepBtn);
+      } else {
+        const previewDanger = el('span', 'studio-state-chip', 'CONFIRM PURGE');
+        previewDanger.style.border = '1px solid var(--semantic-error)';
+        previewDanger.style.color = 'var(--semantic-error)';
+        previewDanger.style.opacity = '0.7';
+        dangerRow.appendChild(previewDanger);
+      }
+    };
+
+    renderDangerRow();
     dangerWrap.appendChild(dangerRow);
     sec.appendChild(dangerWrap);
 
@@ -557,6 +574,14 @@ export function renderStudioView({ globalTheme, onNotify }: StudioViewOptions): 
     bottomBar.style.border = '1px solid var(--border-subtle)';
     bottomBar.style.borderRadius = 'var(--radius-card)';
     bottomBar.style.backgroundColor = 'var(--bg-base)';
+    const bottomButtons = new Map<(typeof BOTTOM_TABS)[number]['id'], HTMLButtonElement>();
+    const syncBottomButtons = () => {
+      for (const [id, b] of bottomButtons.entries()) {
+        const active = bottomTab === id;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-pressed', String(active));
+      }
+    };
     for (const tab of BOTTOM_TABS) {
       const active = bottomTab === tab.id;
       const btn = el('button', `bottom-nav-item${active ? ' is-active' : ''}`);
@@ -566,9 +591,10 @@ export function renderStudioView({ globalTheme, onNotify }: StudioViewOptions): 
       btn.appendChild(el('span', '', tab.label));
       btn.addEventListener('click', () => {
         bottomTab = tab.id;
+        syncBottomButtons();
         onNotify(`Tab: ${tab.label}`);
-        renderStageSections();
       });
+      bottomButtons.set(tab.id, btn);
       bottomBar.appendChild(btn);
     }
     bottomWrap.appendChild(bottomBar);
@@ -579,6 +605,14 @@ export function renderStudioView({ globalTheme, onNotify }: StudioViewOptions): 
     segWrap.appendChild(el('span', 'motto-label', 'SEGMENTED CONTROL / TAB SWITCHER'));
     const seg = el('div', 'segmented-control');
     seg.style.backgroundColor = 'var(--bg-base)';
+    const segButtons = new Map<(typeof SEGMENT_OPTIONS)[number], HTMLButtonElement>();
+    const syncSegButtons = () => {
+      for (const [optKey, b] of segButtons.entries()) {
+        const active = segment === optKey;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-pressed', String(active));
+      }
+    };
     for (const opt of SEGMENT_OPTIONS) {
       const active = segment === opt;
       const btn = el('button', `segmented-item${active ? ' is-active' : ''}`, opt);
@@ -586,8 +620,9 @@ export function renderStudioView({ globalTheme, onNotify }: StudioViewOptions): 
       btn.setAttribute('aria-pressed', String(active));
       btn.addEventListener('click', () => {
         segment = opt;
-        renderStageSections();
+        syncSegButtons();
       });
+      segButtons.set(opt, btn);
       seg.appendChild(btn);
     }
     segWrap.appendChild(seg);
@@ -595,40 +630,44 @@ export function renderStudioView({ globalTheme, onNotify }: StudioViewOptions): 
 
     // Breadcrumbs
     const crumbWrap = el('div', 'stack-xs');
-    const crumbHead = el('div', 'row-between');
+    const crumbHead = el('div', 'row-between studio-crumb-head');
     crumbHead.appendChild(el('span', 'motto-label', 'COMPACT BREADCRUMB NAV'));
-    if (crumbDepth < BREADCRUMBS.length) {
-      const restore = el('button', 'auth-link', 'RESTORE');
-      restore.type = 'button';
-      restore.addEventListener('click', () => {
-        crumbDepth = BREADCRUMBS.length;
-        renderStageSections();
-      });
-      crumbHead.appendChild(restore);
-    }
+    const restoreBtn = el('button', 'auth-link', 'RESTORE');
+    restoreBtn.type = 'button';
+    restoreBtn.addEventListener('click', () => {
+      crumbDepth = BREADCRUMBS.length;
+      renderBreadcrumbs();
+    });
+    crumbHead.appendChild(restoreBtn);
     crumbWrap.appendChild(crumbHead);
+
     const crumbNav = el('div', 'breadcrumb-nav');
     crumbNav.style.backgroundColor = 'var(--bg-base)';
-    BREADCRUMBS.slice(0, crumbDepth).forEach((crumb, idx) => {
-      if (idx > 0) {
-        const sep = el('span', 'breadcrumb-sep');
-        sep.appendChild(iconChevronRight(12));
-        crumbNav.appendChild(sep);
-      }
-      const isLast = idx === crumbDepth - 1;
-      const btn = el(
-        'button',
-        isLast ? 'breadcrumb-current' : 'ghost-tab-btn',
-        crumb
-      );
-      btn.type = 'button';
-      btn.style.padding = '0';
-      btn.addEventListener('click', () => {
-        crumbDepth = idx + 1;
-        renderStageSections();
+    const renderBreadcrumbs = () => {
+      restoreBtn.hidden = crumbDepth >= BREADCRUMBS.length;
+      clearChildren(crumbNav);
+      BREADCRUMBS.slice(0, crumbDepth).forEach((crumb, idx) => {
+        if (idx > 0) {
+          const sep = el('span', 'breadcrumb-sep');
+          sep.appendChild(iconChevronRight(12));
+          crumbNav.appendChild(sep);
+        }
+        const isLast = idx === crumbDepth - 1;
+        const btn = el(
+          'button',
+          isLast ? 'breadcrumb-current' : 'ghost-tab-btn',
+          crumb
+        );
+        btn.type = 'button';
+        btn.style.padding = '0';
+        btn.addEventListener('click', () => {
+          crumbDepth = idx + 1;
+          renderBreadcrumbs();
+        });
+        crumbNav.appendChild(btn);
       });
-      crumbNav.appendChild(btn);
-    });
+    };
+    renderBreadcrumbs();
     crumbWrap.appendChild(crumbNav);
     left.appendChild(crumbWrap);
     grid.appendChild(left);
@@ -638,6 +677,14 @@ export function renderStudioView({ globalTheme, onNotify }: StudioViewOptions): 
     right.appendChild(el('span', 'motto-label', 'VERTICAL NAVIGATION / SIDEBAR RAIL'));
     const railPreview = el('div', 'sidebar-rail');
     railPreview.style.backgroundColor = 'var(--bg-base)';
+    const railButtons = new Map<(typeof SIDEBAR_ITEMS)[number]['id'], HTMLButtonElement>();
+    const syncRailButtons = () => {
+      for (const [id, b] of railButtons.entries()) {
+        const active = sidebarItem === id;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-pressed', String(active));
+      }
+    };
     for (const item of SIDEBAR_ITEMS) {
       const active = sidebarItem === item.id;
       const btn = el('button', `sidebar-item${active ? ' is-active' : ''}`);
@@ -647,8 +694,9 @@ export function renderStudioView({ globalTheme, onNotify }: StudioViewOptions): 
       btn.appendChild(el('span', '', item.label));
       btn.addEventListener('click', () => {
         sidebarItem = item.id;
-        renderStageSections();
+        syncRailButtons();
       });
+      railButtons.set(item.id, btn);
       railPreview.appendChild(btn);
     }
     right.appendChild(railPreview);
@@ -1143,13 +1191,26 @@ export function renderStudioView({ globalTheme, onNotify }: StudioViewOptions): 
   }
 
   function renderStageSections(): void {
-    clearChildren(stage);
+    const prevY = window.scrollY;
+    const prevX = window.scrollX;
+    const prevHeight = stage.offsetHeight;
+    if (prevHeight > 0) {
+      stage.style.minHeight = `${prevHeight}px`;
+    }
+
     const cat = state.category;
-    if (cat === 'all' || cat === 'buttons') stage.appendChild(renderButtonsSection());
-    if (cat === 'all' || cat === 'navigation') stage.appendChild(renderNavigationSection());
-    if (cat === 'all' || cat === 'containers') stage.appendChild(renderContainersSection());
-    if (cat === 'all' || cat === 'inputs') stage.appendChild(renderInputsSection());
-    if (cat === 'all' || cat === 'shell') stage.appendChild(renderShellAuthSection());
+    const nextSections: HTMLElement[] = [];
+    if (cat === 'all' || cat === 'buttons') nextSections.push(renderButtonsSection());
+    if (cat === 'all' || cat === 'navigation') nextSections.push(renderNavigationSection());
+    if (cat === 'all' || cat === 'containers') nextSections.push(renderContainersSection());
+    if (cat === 'all' || cat === 'inputs') nextSections.push(renderInputsSection());
+    if (cat === 'all' || cat === 'shell') nextSections.push(renderShellAuthSection());
+
+    stage.replaceChildren(...nextSections);
+    stage.style.minHeight = '';
+    if (window.scrollY !== prevY || window.scrollX !== prevX) {
+      window.scrollTo({ top: prevY, left: prevX, behavior: 'auto' });
+    }
   }
 
   syncStageAppearance();

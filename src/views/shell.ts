@@ -2,7 +2,7 @@ import { createBottomNav, type SpacedSession } from '@spaced/core';
 import { el } from '../lib/dom';
 import { iconDownload, iconHome, iconLayers, iconLock, iconMoon, iconSettings, iconSun } from '../lib/icons';
 import { pwaController } from '../lib/pwa-install';
-import type { AppRoute, ThemeMode } from '../lib/spaced';
+import { formatShortUsername, type AppRoute, type ThemeMode } from '../lib/spaced';
 
 const ROUTE_TITLES: Readonly<Record<AppRoute, string>> = {
   dashboard: 'DASHBOARD',
@@ -94,10 +94,19 @@ export function renderAppShell({
 
   const sessionBtn = el(
     'button',
-    `system-session-btn${session ? ' mono' : ''}`,
-    session ? session.username : 'SIGN IN'
+    `system-session-btn${session ? ' is-signed-in' : ''}`
   );
   sessionBtn.type = 'button';
+  if (session) {
+    sessionBtn.setAttribute('aria-label', `Account: ${session.username}`);
+    sessionBtn.title = session.username;
+    sessionBtn.appendChild(
+      el('span', 'session-label-short mono', formatShortUsername(session.username))
+    );
+    sessionBtn.appendChild(el('span', 'session-label-full mono', session.username));
+  } else {
+    sessionBtn.textContent = 'SIGN IN';
+  }
   sessionBtn.addEventListener('click', () => onNavigate('auth'));
   actions.appendChild(sessionBtn);
 

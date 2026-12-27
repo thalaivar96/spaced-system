@@ -159,3 +159,8 @@ export function shouldSkipSplashFromSearch(search: string): boolean {
   const params = new URLSearchParams(search);
   return params.get('autostart') === '1';
 }
+
+export function formatShortUsername(username: string): string {
+  const cleaned = String(username ?? '').trim();
+  return (cleaned.slice(0, 2) || 'ID').toUpperCase();
+}

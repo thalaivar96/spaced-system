@@ -25,6 +25,7 @@ import {
   SPACED_TOKENS,
   createDefaultStudioState,
   formatIndianDate,
+  formatShortUsername,
   formatSpacedTimestamp,
   formatTime12Hour,
   getStatusMeta,
@@ -79,6 +80,9 @@ test('Studio pure state helpers reset visual props while keeping active category
   assert.equal(reset.primaryLabel, 'CONTINUE');
   assert.equal(sanitizeUpperLabel('  custom key ', 'FALLBACK'), 'CUSTOM KEY');
   assert.equal(sanitizeUpperLabel('   ', 'FALLBACK'), 'FALLBACK');
+  assert.equal(formatShortUsername('thalaivar'), 'TH');
+  assert.equal(formatShortUsername('  spaced_01 '), 'SP');
+  assert.equal(formatShortUsername(''), 'ID');
 });
 
 test('Username, password, and Firestore REST payload encoding match @spaced/core spec', () => {
