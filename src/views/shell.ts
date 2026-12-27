@@ -1,6 +1,5 @@
-import { type SpacedSession } from '@spaced/core';
+import { createFloatingNavBar, type SpacedSession } from '@spaced/core';
 import { el } from '../lib/dom';
-import { createFloatingNavBar } from '../lib/floating-nav';
 import {
   iconDownload,
   iconHome,

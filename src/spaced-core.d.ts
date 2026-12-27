@@ -54,20 +54,42 @@ declare module '@spaced/core' {
     attrs: Record<string, string>;
   }
   export function makeSvg(paths: SvgPathSpec[], size?: number): SVGSVGElement;
-  export function iconHome(): SVGSVGElement;
-  export function iconSearch(): SVGSVGElement;
-  export function iconUser(): SVGSVGElement;
-  export function iconHistory(): SVGSVGElement;
-  export function iconSettings(): SVGSVGElement;
-  export function iconBack(): SVGSVGElement;
-  export function iconClose(): SVGSVGElement;
-  export function iconBackspace(): SVGSVGElement;
+  export function makeCustomSvg(shapes: SvgPathSpec[], size?: number): SVGSVGElement;
+  export function iconHome(size?: number): SVGSVGElement;
+  export function iconSearch(size?: number): SVGSVGElement;
+  export function iconUser(size?: number): SVGSVGElement;
+  export function iconHistory(size?: number): SVGSVGElement;
+  export function iconSettings(size?: number): SVGSVGElement;
+  export function iconBack(size?: number): SVGSVGElement;
+  export function iconClose(size?: number): SVGSVGElement;
+  export function iconBackspace(size?: number): SVGSVGElement;
+  export function iconSun(size?: number): SVGSVGElement;
+  export function iconMoon(size?: number): SVGSVGElement;
+  export function iconLayers(size?: number): SVGSVGElement;
+  export function iconLock(size?: number): SVGSVGElement;
+  export function iconCalendar(size?: number): SVGSVGElement;
+  export function iconBookmark(size?: number): SVGSVGElement;
+  export function iconDownload(size?: number): SVGSVGElement;
+  export function iconShare(size?: number): SVGSVGElement;
+  export function iconChevronRight(size?: number): SVGSVGElement;
+  export function iconChevronDown(size?: number): SVGSVGElement;
+  export function iconChevronUp(size?: number): SVGSVGElement;
+  export function iconMinus(size?: number): SVGSVGElement;
+  export function iconPlus(size?: number): SVGSVGElement;
+  export function iconReset(size?: number): SVGSVGElement;
+  export function iconHomeFilled(size?: number): SVGSVGElement;
+  export function iconLayersFilled(size?: number): SVGSVGElement;
+  export function iconLockFilled(size?: number): SVGSVGElement;
+  export function iconSettingsFilled(size?: number): SVGSVGElement;
+  export function iconCalendarFilled(size?: number): SVGSVGElement;
+  export function iconSearchFilled(size?: number): SVGSVGElement;
 
   export function formatIndianDate(input: Date | string | number): string;
   export function formatTime12Hour(input: Date | string | number): string;
   export function formatSpacedTimestamp(input: Date | string | number): string;
   export function isAppleDesktop(): boolean;
 
+  export function formatShortUsername(username: string): string;
   export function buildBrandMark(appName: string, brand?: string): HTMLSpanElement;
   export function mountSplash(options?: {
     appName?: string;
@@ -87,9 +109,35 @@ declare module '@spaced/core' {
     className?: string;
   }): { shell: HTMLDivElement; header: HTMLElement; main: HTMLElement };
 
-  export function createBottomNav(options?: {
-    items?: { id: string; label: string; icon?: () => SVGSVGElement }[];
+  export interface FloatingNavItem {
+    id: string;
+    label: string;
+    outlineIcon?: () => SVGSVGElement;
+    filledIcon?: () => SVGSVGElement;
+    icon?: () => SVGSVGElement;
+  }
+
+  export interface FloatingNavOptions {
+    items?: readonly FloatingNavItem[];
     activeId?: string;
+    ariaLabel?: string;
+    useCurrentPage?: boolean;
+    inline?: boolean;
+    onSelect?: (id: string) => void;
+  }
+
+  export interface FloatingNavHandle {
+    element: HTMLElement;
+    setActive: (nextId: string) => void;
+  }
+
+  export function createFloatingNavBar(options?: FloatingNavOptions): FloatingNavHandle;
+
+  export function createBottomNav(options?: {
+    items?: readonly FloatingNavItem[];
+    activeId?: string;
+    ariaLabel?: string;
+    useCurrentPage?: boolean;
     onSelect?: (id: string) => void;
   }): HTMLElement;
 

@@ -1,5 +1,5 @@
+import { createFloatingNavBar } from '@spaced/core';
 import { clearChildren, createStatusBadge, createSwitchControl, el } from '../lib/dom';
-import { createFloatingNavBar } from '../lib/floating-nav';
 import {
   iconBookmark,
   iconBox,

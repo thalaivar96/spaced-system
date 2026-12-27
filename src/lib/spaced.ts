@@ -2,6 +2,7 @@ import {
   SPACED_STATUS,
   applyTheme,
   formatIndianDate,
+  formatShortUsername,
   formatSpacedTimestamp,
   formatTime12Hour,
   getStatusMeta,
@@ -16,6 +17,7 @@ export {
   SPACED_STATUS,
   applyTheme,
   formatIndianDate,
+  formatShortUsername,
   formatSpacedTimestamp,
   formatTime12Hour,
   getStatusMeta,
@@ -158,9 +160,4 @@ export function parseAppRoute(hash: string): AppRoute {
 export function shouldSkipSplashFromSearch(search: string): boolean {
   const params = new URLSearchParams(search);
   return params.get('autostart') === '1';
-}
-
-export function formatShortUsername(username: string): string {
-  const cleaned = String(username ?? '').trim();
-  return (cleaned.slice(0, 2) || 'ID').toUpperCase();
 }
