@@ -1,19 +1,24 @@
 import { clearChildren, createStatusBadge, createSwitchControl, el } from '../lib/dom';
+import { createFloatingNavBar } from '../lib/floating-nav';
 import {
   iconBookmark,
   iconBox,
   iconCalendar,
+  iconCalendarFilled,
   iconChevronDown,
   iconChevronRight,
   iconCompass,
   iconHome,
+  iconHomeFilled,
   iconLayers,
   iconLock,
   iconMinus,
   iconPlus,
   iconReset,
   iconSearch,
+  iconSearchFilled,
   iconSettings,
+  iconSettingsFilled,
   iconShare,
   iconSliders,
   iconSquare,
@@ -49,10 +54,30 @@ const CATEGORIES: readonly { id: StudioCategory; label: string; icon: () => SVGS
 ];
 
 const BOTTOM_TABS = [
-  { id: 'home', label: 'HOME', icon: () => iconHome() },
-  { id: 'calendar', label: 'CALENDAR', icon: () => iconCalendar(18) },
-  { id: 'search', label: 'SEARCH', icon: () => iconSearch() },
-  { id: 'settings', label: 'SETTINGS', icon: () => iconSettings() },
+  {
+    id: 'home',
+    label: 'HOME',
+    outlineIcon: () => iconHome(),
+    filledIcon: () => iconHomeFilled(),
+  },
+  {
+    id: 'calendar',
+    label: 'CALENDAR',
+    outlineIcon: () => iconCalendar(18),
+    filledIcon: () => iconCalendarFilled(18),
+  },
+  {
+    id: 'search',
+    label: 'SEARCH',
+    outlineIcon: () => iconSearch(),
+    filledIcon: () => iconSearchFilled(),
+  },
+  {
+    id: 'settings',
+    label: 'SETTINGS',
+    outlineIcon: () => iconSettings(),
+    filledIcon: () => iconSettingsFilled(),
+  },
 ] as const;
 
 const SIDEBAR_ITEMS = [
@@ -567,37 +592,23 @@ export function renderStudioView({ globalTheme, onNotify }: StudioViewOptions): 
     const grid = el('div', 'studio-nav-grid');
     const left = el('div', 'stack-md');
 
-    // Bottom Navigation Preview
+    // Floating Bottom Navigation Preview
     const bottomWrap = el('div', 'stack-xs');
     bottomWrap.appendChild(el('span', 'motto-label', 'MOBILE BOTTOM NAVIGATION BAR (THUMB-ZONE)'));
-    const bottomBar = el('div', 'bottom-nav');
-    bottomBar.style.border = '1px solid var(--border-subtle)';
-    bottomBar.style.borderRadius = 'var(--radius-card)';
-    bottomBar.style.backgroundColor = 'var(--bg-base)';
-    const bottomButtons = new Map<(typeof BOTTOM_TABS)[number]['id'], HTMLButtonElement>();
-    const syncBottomButtons = () => {
-      for (const [id, b] of bottomButtons.entries()) {
-        const active = bottomTab === id;
-        b.classList.toggle('is-active', active);
-        b.setAttribute('aria-pressed', String(active));
-      }
-    };
-    for (const tab of BOTTOM_TABS) {
-      const active = bottomTab === tab.id;
-      const btn = el('button', `bottom-nav-item${active ? ' is-active' : ''}`);
-      btn.type = 'button';
-      btn.setAttribute('aria-pressed', String(active));
-      btn.appendChild(tab.icon());
-      btn.appendChild(el('span', '', tab.label));
-      btn.addEventListener('click', () => {
-        bottomTab = tab.id;
-        syncBottomButtons();
-        onNotify(`Tab: ${tab.label}`);
-      });
-      bottomButtons.set(tab.id, btn);
-      bottomBar.appendChild(btn);
-    }
-    bottomWrap.appendChild(bottomBar);
+    const bottomStage = el('div', 'studio-fnav-stage');
+    const bottomBar = createFloatingNavBar({
+      items: BOTTOM_TABS,
+      activeId: bottomTab,
+      ariaLabel: 'Studio bottom navigation preview',
+      inline: true,
+      onSelect: (id) => {
+        bottomTab = id as (typeof BOTTOM_TABS)[number]['id'];
+        const selected = BOTTOM_TABS.find((t) => t.id === id);
+        if (selected) onNotify(`Tab: ${selected.label}`);
+      },
+    });
+    bottomStage.appendChild(bottomBar.element);
+    bottomWrap.appendChild(bottomStage);
     left.appendChild(bottomWrap);
 
     // Segmented Control

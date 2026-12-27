@@ -1,6 +1,19 @@
-import { createBottomNav, type SpacedSession } from '@spaced/core';
+import { type SpacedSession } from '@spaced/core';
 import { el } from '../lib/dom';
-import { iconDownload, iconHome, iconLayers, iconLock, iconMoon, iconSettings, iconSun } from '../lib/icons';
+import { createFloatingNavBar } from '../lib/floating-nav';
+import {
+  iconDownload,
+  iconHome,
+  iconHomeFilled,
+  iconLayers,
+  iconLayersFilled,
+  iconLock,
+  iconLockFilled,
+  iconMoon,
+  iconSettings,
+  iconSettingsFilled,
+  iconSun,
+} from '../lib/icons';
 import { pwaController } from '../lib/pwa-install';
 import { formatShortUsername, type AppRoute, type ThemeMode } from '../lib/spaced';
 
@@ -119,20 +132,41 @@ export function renderAppShell({
   main.appendChild(content);
   shell.appendChild(main);
 
-  // Mobile Thumb-Zone Bottom Bar (using @spaced/core createBottomNav)
-  const mobileNav = createBottomNav({
+  // Mobile Thumb-Zone Floating Bottom Bar
+  const mobileNav = createFloatingNavBar({
     items: [
-      { id: 'dashboard', label: 'HOME', icon: iconHome },
-      { id: 'studio', label: 'STUDIO', icon: () => iconLayers(18) },
-      { id: 'auth', label: 'AUTH', icon: () => iconLock(18) },
-      { id: 'settings', label: 'SETTINGS', icon: iconSettings },
+      {
+        id: 'dashboard',
+        label: 'HOME',
+        outlineIcon: iconHome,
+        filledIcon: iconHomeFilled,
+      },
+      {
+        id: 'studio',
+        label: 'STUDIO',
+        outlineIcon: () => iconLayers(18),
+        filledIcon: () => iconLayersFilled(18),
+      },
+      {
+        id: 'auth',
+        label: 'AUTH',
+        outlineIcon: () => iconLock(18),
+        filledIcon: () => iconLockFilled(18),
+      },
+      {
+        id: 'settings',
+        label: 'SETTINGS',
+        outlineIcon: iconSettings,
+        filledIcon: iconSettingsFilled,
+      },
     ],
     activeId: route,
+    ariaLabel: 'Mobile navigation',
+    useCurrentPage: true,
     onSelect: (id) => onNavigate(id as AppRoute),
   });
-  mobileNav.classList.add('mobile-bottom-nav');
-  mobileNav.setAttribute('aria-label', 'Mobile navigation');
-  shell.appendChild(mobileNav);
+  mobileNav.element.classList.add('mobile-bottom-nav');
+  shell.appendChild(mobileNav.element);
 
   return shell;
 }
