@@ -1,4 +1,5 @@
 @import '@spaced/core/css';
+@import '@spaced/core/infinity-space/css';
 
 /* Scoped Stage Polarity Overrides for Studio Live Preview */
 [data-preview-theme='dark'] {
@@ -852,4 +853,96 @@
   .studio-dock-backdrop-row.is-muted {
     font-size: 9px;
   }
+}
+
+/* Studio 06 / InfinitySpace Live Preview Shell (Opt-in v1.5.0) */
+.studio-infinity-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 430px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  background-color: var(--bg-base);
+}
+
+.studio-infinity-header {
+  position: relative;
+  z-index: 30;
+  height: 48px;
+  padding: 0 16px;
+  flex: 0 0 auto;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.studio-infinity-main {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 18px;
+  gap: 14px;
+}
+
+.studio-infinity-shell[data-infinity-space='frame'] .studio-infinity-main {
+  padding: 0;
+  gap: 0;
+}
+
+.studio-infinity-hero {
+  padding: 40px 20px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.studio-infinity-hero-title {
+  font-size: clamp(22px, 4vw, 32px);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.studio-infinity-hero-copy {
+  max-width: 48ch;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.studio-infinity-body {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background-color: var(--bg-base);
+}
+
+.studio-infinity-footer {
+  margin-top: auto;
+  padding: 24px 20px 18px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+[data-preview-theme='dark'] [data-infinity-space='canvas'] .top-header {
+  background-color: rgba(14, 14, 14, 0.78);
+}
+
+[data-preview-theme='dark'] [data-infinity-space='canvas'] .card,
+[data-preview-theme='dark'] [data-infinity-space='canvas'] [data-infinity-surface] {
+  background-color: rgba(22, 22, 22, 0.78);
+}
+
+[data-preview-theme='light'] [data-infinity-space='canvas'] .top-header {
+  background-color: rgba(244, 244, 244, 0.8);
+}
+
+[data-preview-theme='light'] [data-infinity-space='canvas'] .card,
+[data-preview-theme='light'] [data-infinity-space='canvas'] [data-infinity-surface] {
+  background-color: rgba(255, 255, 255, 0.78);
 }

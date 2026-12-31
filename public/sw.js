@@ -1,4 +1,6 @@
-const CACHE_NAME = 'spaced-system-v1.4.1';
+const CACHE_NAME = 'spaced-system-v1.4.2';
+const CACHE_PREFIX = 'spaced-system-';
+const SCOPE_PATH = new URL('./', self.registration.scope).pathname;
 const APP_SHELL = [
   './',
   './index.html',
@@ -9,6 +11,10 @@ const APP_SHELL = [
   './icon-maskable-512.png',
   './apple-touch-icon.png',
 ];
+
+function matchScopedCache(request) {
+  return caches.open(CACHE_NAME).then((cache) => cache.match(request));
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -22,7 +28,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((key) => key !== CACHE_NAME && key.startsWith('spaced-system-'))
+          .filter((key) => key !== CACHE_NAME && key.startsWith(CACHE_PREFIX))
           .map((key) => caches.delete(key))
       )
     )
@@ -44,10 +50,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache Google Fonts (Inter + Space Mono) cache-first for offline typography.
+  // Cache Google Fonts (Inter + Space Mono) cache-first inside this app's own cache.
   if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
     event.respondWith(
-      caches.match(request).then((cached) => {
+      matchScopedCache(request).then((cached) => {
         if (cached) return cached;
         return fetch(request)
           .then((response) => {
@@ -63,7 +69,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Strict origin + subdirectory isolation so sibling GitHub Pages apps are never intercepted.
   if (url.origin !== self.location.origin) return;
+  if (!url.pathname.startsWith(SCOPE_PATH)) return;
 
   if (request.mode === 'navigate') {
     event.respondWith(
@@ -75,13 +83,13 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => caches.match('./index.html').then((r) => r || caches.match('./')))
+        .catch(() => matchScopedCache('./index.html').then((r) => r || matchScopedCache('./')))
     );
     return;
   }
 
   event.respondWith(
-    caches.match(request).then((cached) => {
+    matchScopedCache(request).then((cached) => {
       const networkFetch = fetch(request)
         .then((response) => {
           if (response && response.status === 200) {

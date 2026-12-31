@@ -150,3 +150,71 @@ test('SPACED v1.4.0 tokens, motto, hard rules, and composed Firestore rules alig
   assert.equal(rules.includes('allow update, delete: if false;'), true);
   assert.equal(rules.includes('allow list: if false;'), true);
 });
+
+import {
+  SYSTEM_IDB_NAME,
+  SYSTEM_IDB_STORE,
+  createDefaultStudioPreferences,
+  normalizeStudioPreferences,
+} from './storage';
+
+test('PWA manifest, service worker, Vite base, and IndexedDB storage are isolated to spaced-system', () => {
+  const manifest = JSON.parse(
+    fs.readFileSync(path.resolve(process.cwd(), 'public', 'manifest.json'), 'utf8')
+  ) as {
+    id: string;
+    start_url: string;
+    scope: string;
+    icons: { src: string }[];
+  };
+  assert.equal(manifest.id, './');
+  assert.equal(manifest.start_url, './');
+  assert.equal(manifest.scope, './');
+  for (const icon of manifest.icons) {
+    assert.ok(icon.src.startsWith('./'), `Expected relative icon path, got ${icon.src}`);
+  }
+
+  const sw = fs.readFileSync(path.resolve(process.cwd(), 'public', 'sw.js'), 'utf8');
+  assert.ok(sw.includes("const CACHE_NAME = 'spaced-system-"));
+  assert.ok(sw.includes("const CACHE_PREFIX = 'spaced-system-';"));
+  assert.ok(sw.includes('new URL(\'./\', self.registration.scope).pathname'));
+  assert.ok(sw.includes('url.pathname.startsWith(SCOPE_PATH)'));
+  assert.ok(sw.includes('caches.open(CACHE_NAME).then((cache) => cache.match('));
+  assert.ok(!sw.includes('caches.match('));
+
+  const indexHtml = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
+  assert.ok(indexHtml.includes('href="./manifest.json"'));
+  assert.ok(indexHtml.includes('src="./src/main.ts"'));
+
+  const viteCfg = fs.readFileSync(path.resolve(process.cwd(), 'vite.config.ts'), 'utf8');
+  assert.ok(viteCfg.includes("base: './'"));
+
+  const pwaInstall = fs.readFileSync(
+    path.resolve(process.cwd(), 'src', 'lib', 'pwa-install.ts'),
+    'utf8'
+  );
+  assert.ok(pwaInstall.includes("registerServiceWorker('./sw.js', './')"));
+
+  assert.equal(SYSTEM_IDB_NAME, 'spaced:system');
+  assert.equal(SYSTEM_IDB_STORE, 'prefs');
+  const defaults = createDefaultStudioPreferences();
+  assert.equal(defaults.dockShape, 'pill');
+  assert.equal(defaults.dockSurface, 'glass');
+  assert.equal(defaults.infinityMode, 'canvas');
+  const normalized = normalizeStudioPreferences({
+    studioState: { category: 'invalid', previewThemeOverride: 'light', primaryLabel: '  save ' },
+    dockShape: 'spaced',
+    dockSurface: 'solid',
+    infinityMode: 'frame',
+  });
+  assert.equal(normalized.studioState.category, 'all');
+  assert.equal(normalized.studioState.previewThemeOverride, 'light');
+  assert.equal(normalized.studioState.primaryLabel, 'SAVE');
+  assert.equal(normalized.dockShape, 'spaced');
+  assert.equal(normalized.dockSurface, 'solid');
+  assert.equal(normalized.infinityMode, 'frame');
+  const fallback = normalizeStudioPreferences({
+    infinityMode: 'invalid-mode',
+  });
+  assert.equal(fallback.infinityMode, 'canvas');
+});

@@ -118,3 +118,20 @@ export function iconSliders(size = 15): SVGSVGElement {
     size
   );
 }
+
+export function iconDotMatrix(size = 15): SVGSVGElement {
+  return makeCustomSvg(
+    [
+      { tag: 'circle', attrs: { cx: '5', cy: '5', r: '1.5', fill: 'currentColor' } },
+      { tag: 'circle', attrs: { cx: '12', cy: '5', r: '1.5', fill: 'currentColor' } },
+      { tag: 'circle', attrs: { cx: '19', cy: '5', r: '1.5', fill: 'currentColor' } },
+      { tag: 'circle', attrs: { cx: '5', cy: '12', r: '1.5', fill: 'currentColor' } },
+      { tag: 'circle', attrs: { cx: '12', cy: '12', r: '1.5', fill: 'currentColor' } },
+      { tag: 'circle', attrs: { cx: '19', cy: '12', r: '1.5', fill: 'currentColor' } },
+      { tag: 'circle', attrs: { cx: '5', cy: '19', r: '1.5', fill: 'currentColor' } },
+      { tag: 'circle', attrs: { cx: '12', cy: '19', r: '1.5', fill: 'currentColor' } },
+      { tag: 'circle', attrs: { cx: '19', cy: '19', r: '1.5', fill: 'currentColor' } },
+    ],
+    size
+  );
+}

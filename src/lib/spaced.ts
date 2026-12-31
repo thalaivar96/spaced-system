@@ -28,7 +28,7 @@ export {
 export type { StatusCode, ThemeMode };
 
 export type AppRoute = 'dashboard' | 'studio' | 'auth' | 'settings';
-export type StudioCategory = 'all' | 'buttons' | 'navigation' | 'containers' | 'inputs' | 'shell';
+export type StudioCategory = 'all' | 'buttons' | 'navigation' | 'containers' | 'inputs' | 'shell' | 'infinity';
 export type ButtonSimState = 'interactive' | 'hover' | 'pressed' | 'disabled';
 export type RadiusPreset = 'default' | 'tight' | 'sharp';
 

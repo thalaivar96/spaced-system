@@ -4,6 +4,7 @@ declare module '*.rules?raw' {
 }
 
 declare module '@spaced/core/css' {}
+declare module '@spaced/core/infinity-space/css' {}
 
 declare module '@spaced/core' {
   export type ThemeMode = 'dark' | 'light';
@@ -176,6 +177,31 @@ declare module '@spaced/core' {
     start: () => () => void;
   };
 
+  export type InfinityMode = 'canvas' | 'frame';
+
+  export const INFINITY_MODES: Readonly<{ CANVAS: 'canvas'; FRAME: 'frame' }>;
+
+  export interface InfinitySpaceOptions {
+    mode?: InfinityMode | 'InfinitySpace-canvas' | 'InfinitySpace-frame';
+    shell?: HTMLElement | null;
+    hero?: HTMLElement | null;
+    footer?: HTMLElement | null;
+    scrollMain?: HTMLElement | null;
+    spacing?: number;
+    waveSpeed?: number;
+    waveFrequency?: number;
+  }
+
+  export interface InfinitySpaceHandle {
+    getMode: () => InfinityMode;
+    setMode: (nextMode: InfinityMode | 'InfinitySpace-canvas' | 'InfinitySpace-frame') => InfinityMode;
+    redraw: () => void;
+    destroy: () => void;
+  }
+
+  export function normalizeInfinityMode(mode?: string): InfinityMode;
+  export function mountInfinitySpace(options?: InfinitySpaceOptions): InfinitySpaceHandle;
+
   export function detectStandalone(): boolean;
   export function detectIOS(): boolean;
   export function registerServiceWorker(swPath?: string, scope?: string): void;
@@ -283,6 +309,17 @@ declare module '@spaced/core/auth/crypto' {
     generateSaltHex,
     derivePasswordHashHex,
     timingSafeEqualHex,
+  } from '@spaced/core';
+}
+
+declare module '@spaced/core/infinity-space' {
+  export {
+    INFINITY_MODES,
+    normalizeInfinityMode,
+    mountInfinitySpace,
+    type InfinityMode,
+    type InfinitySpaceOptions,
+    type InfinitySpaceHandle,
   } from '@spaced/core';
 }
 

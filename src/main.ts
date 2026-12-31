@@ -92,8 +92,14 @@ async function handleInstallApp(): Promise<void> {
   }
 }
 
+let activeViewCleanup: (() => void) | null = null;
+
 function render(): void {
   if (!rootEl) return;
+  if (activeViewCleanup) {
+    activeViewCleanup();
+    activeViewCleanup = null;
+  }
   const route = router.getRoute() as AppRoute;
   let content: HTMLElement;
 
@@ -101,6 +107,9 @@ function render(): void {
     content = renderStudioView({
       globalTheme: theme,
       onNotify: notify,
+      onRegisterCleanup: (fn) => {
+        activeViewCleanup = fn;
+      },
     });
   } else if (route === 'auth') {
     content = renderAuthRouteView({

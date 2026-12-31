@@ -1,9 +1,16 @@
 import {
   createFloatingNavBar,
+  mountInfinitySpace,
   type FloatingNavShape,
   type FloatingNavSurface,
+  type InfinityMode,
+  type InfinitySpaceHandle,
 } from '@spaced/core';
 import { clearChildren, createStatusBadge, createSwitchControl, el } from '../lib/dom';
+import {
+  readStudioPreferences,
+  writeStudioPreferences,
+} from '../lib/storage';
 import {
   iconBookmark,
   iconBox,
@@ -11,6 +18,7 @@ import {
   iconChevronDown,
   iconChevronRight,
   iconCompass,
+  iconDotMatrix,
   iconHome,
   iconLayers,
   iconLock,
@@ -51,6 +59,7 @@ const CATEGORIES: readonly { id: StudioCategory; label: string; icon: () => SVGS
   { id: 'containers', label: 'CONTAINERS', icon: () => iconBox(15) },
   { id: 'inputs', label: 'INPUTS & BADGES', icon: () => iconSliders(15) },
   { id: 'shell', label: 'SPLASH & AUTH', icon: () => iconLock(15) },
+  { id: 'infinity', label: 'INFINITY SPACE', icon: () => iconDotMatrix(15) },
 ];
 
 const BOTTOM_TABS = [
@@ -91,10 +100,16 @@ const BREADCRUMBS = ['SPACED', 'SETTINGS', 'ACCOUNT', 'SECURITY'] as const;
 export interface StudioViewOptions {
   globalTheme: ThemeMode;
   onNotify: (message: string, actionLabel?: string, onAction?: () => void) => void;
+  onRegisterCleanup?: (cleanup: () => void) => void;
 }
 
-export function renderStudioView({ globalTheme, onNotify }: StudioViewOptions): HTMLElement {
+export function renderStudioView({
+  globalTheme,
+  onNotify,
+  onRegisterCleanup,
+}: StudioViewOptions): HTMLElement {
   let state: StudioState = createDefaultStudioState();
+  let dirtyBeforeHydrate = false;
 
   // Interactive inner preview states
   let confirmingPurge = false;
@@ -103,6 +118,36 @@ export function renderStudioView({ globalTheme, onNotify }: StudioViewOptions): 
   let bottomTab: (typeof BOTTOM_TABS)[number]['id'] = 'calendar';
   let dockShape: FloatingNavShape = 'pill';
   let dockSurface: FloatingNavSurface = 'glass';
+  let infinityMode: InfinityMode = 'canvas';
+  let activeInfinityHandle: InfinitySpaceHandle | null = null;
+  let pendingInfinityMount: {
+    mode: InfinityMode;
+    shell: HTMLElement;
+    hero: HTMLElement | null;
+    footer: HTMLElement | null;
+    scrollMain: HTMLElement;
+  } | null = null;
+  let infinityNoteEl: HTMLElement | null = null;
+
+  function disposeInfinity(): void {
+    pendingInfinityMount = null;
+    if (activeInfinityHandle) {
+      activeInfinityHandle.destroy();
+      activeInfinityHandle = null;
+    }
+  }
+
+  onRegisterCleanup?.(disposeInfinity);
+
+  function persistPreferences(): void {
+    dirtyBeforeHydrate = true;
+    void writeStudioPreferences({
+      studioState: state,
+      dockShape,
+      dockSurface,
+      infinityMode,
+    });
+  }
   let sidebarItem: (typeof SIDEBAR_ITEMS)[number]['id'] = 'account';
   let segment: (typeof SEGMENT_OPTIONS)[number] = 'ALL';
   let crumbDepth = 4;
@@ -159,6 +204,7 @@ export function renderStudioView({ globalTheme, onNotify }: StudioViewOptions): 
     btn.type = 'button';
     btn.addEventListener('click', () => {
       state = { ...state, previewThemeOverride: mode };
+      persistPreferences();
       syncStageAppearance();
       syncControlBar();
     });
@@ -187,6 +233,7 @@ export function renderStudioView({ globalTheme, onNotify }: StudioViewOptions): 
   simSelect.value = state.simState;
   simSelect.addEventListener('change', () => {
     state = { ...state, simState: simSelect.value as ButtonSimState };
+    persistPreferences();
     renderStageSections();
   });
   simSelectWrap.appendChild(simSelect);
@@ -211,6 +258,7 @@ export function renderStudioView({ globalTheme, onNotify }: StudioViewOptions): 
     btn.type = 'button';
     btn.addEventListener('click', () => {
       state = { ...state, radiusPreset: preset };
+      persistPreferences();
       syncStageAppearance();
       syncControlBar();
     });
@@ -237,6 +285,7 @@ export function renderStudioView({ globalTheme, onNotify }: StudioViewOptions): 
   labelInput.style.textTransform = 'uppercase';
   labelInput.addEventListener('input', () => {
     state = { ...state, primaryLabel: labelInput.value };
+    persistPreferences();
     renderStageSections();
   });
   labelGroup.appendChild(labelInput);
@@ -252,6 +301,7 @@ export function renderStudioView({ globalTheme, onNotify }: StudioViewOptions): 
   resetBtn.addEventListener('click', () => {
     const prev = { ...state };
     state = resetStudioVisualDefaults(state);
+    persistPreferences();
     labelInput.value = state.primaryLabel;
     simSelect.value = state.simState;
     cardTitleInput.value = state.cardTitle;
@@ -260,6 +310,7 @@ export function renderStudioView({ globalTheme, onNotify }: StudioViewOptions): 
     renderStageSections();
     onNotify('Reset defaults', 'UNDO', () => {
       state = prev;
+      persistPreferences();
       labelInput.value = state.primaryLabel;
       simSelect.value = state.simState;
       cardTitleInput.value = state.cardTitle;
@@ -286,6 +337,7 @@ export function renderStudioView({ globalTheme, onNotify }: StudioViewOptions): 
     btn.appendChild(el('span', '', cat.label));
     btn.addEventListener('click', () => {
       state = { ...state, category: cat.id };
+      persistPreferences();
       syncSidebar();
       renderStageSections();
     });
@@ -311,6 +363,7 @@ export function renderStudioView({ globalTheme, onNotify }: StudioViewOptions): 
   cardTitleInput.style.textTransform = 'uppercase';
   cardTitleInput.addEventListener('input', () => {
     state = { ...state, cardTitle: cardTitleInput.value };
+    persistPreferences();
     renderStageSections();
   });
   cardTitleBox.appendChild(cardTitleInput);
@@ -330,6 +383,14 @@ export function renderStudioView({ globalTheme, onNotify }: StudioViewOptions): 
     stage.style.setProperty('--radius-control', radius.control);
     stage.style.setProperty('--radius-card', radius.card);
     previewReadout.textContent = `${effectiveTheme.toUpperCase()} · ${radius.label}`;
+    syncInfinityPolarityNote();
+  }
+
+  function syncInfinityPolarityNote(): void {
+    if (!infinityNoteEl) return;
+    const mismatch =
+      state.previewThemeOverride !== 'sync' && state.previewThemeOverride !== globalTheme;
+    infinityNoteEl.hidden = !mismatch;
   }
 
   function syncControlBar(): void {
@@ -608,6 +669,7 @@ export function renderStudioView({ globalTheme, onNotify }: StudioViewOptions): 
       btn.type = 'button';
       btn.addEventListener('click', () => {
         dockShape = val;
+        persistPreferences();
         syncDockPreview();
       });
       shapeBtns.set(val, btn);
@@ -626,6 +688,7 @@ export function renderStudioView({ globalTheme, onNotify }: StudioViewOptions): 
       btn.type = 'button';
       btn.addEventListener('click', () => {
         dockSurface = val;
+        persistPreferences();
         syncDockPreview();
       });
       surfaceBtns.set(val, btn);
@@ -1148,6 +1211,7 @@ export function renderStudioView({ globalTheme, onNotify }: StudioViewOptions): 
     splashIn.className = 'field-input';
     splashIn.addEventListener('input', () => {
       state = { ...state, splashAppName: splashIn.value };
+      persistPreferences();
       splashAppTitle.textContent = sanitizeUpperLabel(state.splashAppName, 'APP NAME', 18);
     });
     splashInputGrp.appendChild(splashIn);
@@ -1281,7 +1345,166 @@ export function renderStudioView({ globalTheme, onNotify }: StudioViewOptions): 
     return sec;
   }
 
+  function renderInfinitySpaceSection(): HTMLElement {
+    const sec = el('section', 'studio-section');
+    const head = el('div', 'section-header');
+    head.appendChild(el('h2', 'section-title', '06 / INFINITY SPACE'));
+    head.appendChild(el('span', 'section-kicker mono', 'OPT-IN · V1.5.0'));
+    sec.appendChild(head);
+
+    const toolbar = el('div', 'row-between');
+    toolbar.style.flexWrap = 'wrap';
+    toolbar.style.gap = '12px';
+
+    const modeGroup = el('div', 'row-wrap');
+    modeGroup.style.gap = '10px';
+    modeGroup.style.alignItems = 'center';
+    modeGroup.appendChild(el('span', 'motto-label', 'MODE'));
+
+    const modeSeg = el('div', 'segmented-control');
+    modeSeg.style.backgroundColor = 'var(--bg-base)';
+    for (const mode of ['canvas', 'frame'] as const) {
+      const active = infinityMode === mode;
+      const btn = el('button', `segmented-item${active ? ' is-active' : ''}`, mode.toUpperCase());
+      btn.type = 'button';
+      btn.setAttribute('aria-pressed', String(active));
+      btn.addEventListener('click', () => {
+        if (infinityMode === mode) return;
+        infinityMode = mode;
+        persistPreferences();
+        renderStageSections();
+        onNotify(`InfinitySpace: ${mode.toUpperCase()}`);
+      });
+      modeSeg.appendChild(btn);
+    }
+    modeGroup.appendChild(modeSeg);
+    toolbar.appendChild(modeGroup);
+
+    const noteEl = el('span', 'section-kicker mono', 'Canvas dots follow global theme toggle');
+    infinityNoteEl = noteEl;
+    syncInfinityPolarityNote();
+    toolbar.appendChild(noteEl);
+    sec.appendChild(toolbar);
+
+    const shell = el('div', 'studio-infinity-shell');
+    const header = el('div', 'top-header studio-infinity-header');
+    const brand = el('div', 'auth-kicker');
+    brand.style.margin = '0';
+    brand.appendChild(document.createTextNode('SPACED'));
+    brand.appendChild(el('span', 'slash', '/'));
+    brand.appendChild(document.createTextNode('INFINITY'));
+    header.appendChild(brand);
+    header.appendChild(createStatusBadge('C'));
+    shell.appendChild(header);
+
+    const main = el('div', 'page-main studio-infinity-main');
+    let heroEl: HTMLElement | null = null;
+    let footerEl: HTMLElement | null = null;
+
+    if (infinityMode === 'canvas') {
+      const primaryCard = el('div', 'card studio-inner-card');
+      const top = el('div', 'stack-xs');
+      top.appendChild(el('span', 'motto-label', 'INFINITYSPACE-CANVAS'));
+      top.appendChild(el('h3', 'card-header', 'FROSTED SURFACE OVER HALFTONE MATRIX'));
+      top.appendChild(
+        el(
+          'p',
+          'section-desc',
+          'Staggered monochrome dot matrix rendered on an opt-in backdrop canvas behind translucent cards and header.'
+        )
+      );
+      primaryCard.appendChild(top);
+      primaryCard.appendChild(
+        el('span', 'section-kicker mono', `DEFAULT MODE · ${formatIndianDate(new Date())} · 18PX GRID`)
+      );
+      const actions = el('div', 'row-wrap');
+      const actPrimary = el('button', 'btn btn-primary btn-compact', 'CONTINUE');
+      actPrimary.type = 'button';
+      actPrimary.addEventListener('click', () => onNotify('InfinitySpace canvas action'));
+      const actOutline = el('button', 'btn btn-outline btn-compact', 'INSPECT');
+      actOutline.type = 'button';
+      actOutline.addEventListener('click', () => onNotify('Backdrop canvas active'));
+      actions.appendChild(actPrimary);
+      actions.appendChild(actOutline);
+      primaryCard.appendChild(actions);
+      main.appendChild(primaryCard);
+
+      const surfaceCard = el('div', 'studio-inner-card');
+      surfaceCard.setAttribute('data-infinity-surface', '');
+      surfaceCard.appendChild(el('span', 'motto-label', 'SCROLLABLE LAYER · [DATA-INFINITY-SURFACE]'));
+      surfaceCard.appendChild(
+        el(
+          'p',
+          'section-desc',
+          'Scroll inside this preview viewport to shift the diagonal wave phase smoothly across the halftone grid.'
+        )
+      );
+      surfaceCard.appendChild(
+        el('span', 'section-kicker mono', 'ZERO GRADIENTS · PURE MONOCHROME · OPT-IN ONLY')
+      );
+      main.appendChild(surfaceCard);
+
+      const tailCard = el('div', 'studio-inner-card');
+      tailCard.setAttribute('data-infinity-surface', '');
+      tailCard.appendChild(el('span', 'motto-label', 'LIFECYCLE'));
+      tailCard.appendChild(
+        el(
+          'p',
+          'section-desc',
+          'Destroy disposes requestAnimationFrame, ResizeObserver, and MutationObserver immediately on route change.'
+        )
+      );
+      tailCard.appendChild(el('span', 'section-kicker mono', 'REDUCED-MOTION SAFE'));
+      main.appendChild(tailCard);
+    } else {
+      heroEl = el('div', 'infinity-frame-hero studio-infinity-hero');
+      heroEl.appendChild(el('span', 'motto-label', 'INFINITYSPACE-FRAME'));
+      heroEl.appendChild(el('h3', 'studio-infinity-hero-title', 'MONOCHROME HALFTONE FRAME'));
+      heroEl.appendChild(
+        el(
+          'p',
+          'studio-infinity-hero-copy',
+          'Full-bleed halftone matrix anchors the hero and fades seamlessly into solid base ground for reading clarity.'
+        )
+      );
+      main.appendChild(heroEl);
+
+      const body = el('div', 'studio-infinity-body');
+      body.appendChild(el('span', 'motto-label', 'SOLID CONTENT REGION'));
+      body.appendChild(
+        el(
+          'p',
+          'section-desc',
+          'Body copy sits on opaque --bg-base with zero translucency overhead while hero and footer carry the dot-matrix echo.'
+        )
+      );
+      body.appendChild(el('span', 'section-kicker mono', 'BG: #0E0E0E / #F4F4F4 · 1PX DIVIDERS'));
+      main.appendChild(body);
+
+      footerEl = el('div', 'infinity-frame-footer studio-infinity-footer');
+      footerEl.appendChild(el('span', 'motto-label', 'HALFTONE FOOTER ECHO'));
+      footerEl.appendChild(el('span', 'section-kicker mono', `V1.5.0 · SPACED`));
+      main.appendChild(footerEl);
+    }
+
+    shell.appendChild(main);
+    sec.appendChild(shell);
+
+    pendingInfinityMount = {
+      mode: infinityMode,
+      shell,
+      hero: heroEl,
+      footer: footerEl,
+      scrollMain: main,
+    };
+
+    return sec;
+  }
+
   function renderStageSections(): void {
+    disposeInfinity();
+    infinityNoteEl = null;
+
     const scrollHost = stage.closest('.system-main') as HTMLElement | null;
     const prevY = scrollHost ? scrollHost.scrollTop : window.scrollY;
     const prevX = scrollHost ? scrollHost.scrollLeft : window.scrollX;
@@ -1297,8 +1520,14 @@ export function renderStudioView({ globalTheme, onNotify }: StudioViewOptions): 
     if (cat === 'all' || cat === 'containers') nextSections.push(renderContainersSection());
     if (cat === 'all' || cat === 'inputs') nextSections.push(renderInputsSection());
     if (cat === 'all' || cat === 'shell') nextSections.push(renderShellAuthSection());
+    if (cat === 'all' || cat === 'infinity') nextSections.push(renderInfinitySpaceSection());
 
     stage.replaceChildren(...nextSections);
+    if (pendingInfinityMount) {
+      const mountSpec = pendingInfinityMount;
+      pendingInfinityMount = null;
+      activeInfinityHandle = mountInfinitySpace(mountSpec);
+    }
     stage.style.minHeight = '';
     if (scrollHost) {
       if (scrollHost.scrollTop !== prevY || scrollHost.scrollLeft !== prevX) {
@@ -1313,6 +1542,21 @@ export function renderStudioView({ globalTheme, onNotify }: StudioViewOptions): 
   syncControlBar();
   syncSidebar();
   renderStageSections();
+
+  void readStudioPreferences().then((saved) => {
+    if (dirtyBeforeHydrate || !root.isConnected) return;
+    state = saved.studioState;
+    dockShape = saved.dockShape;
+    dockSurface = saved.dockSurface;
+    infinityMode = saved.infinityMode;
+    labelInput.value = state.primaryLabel;
+    simSelect.value = state.simState;
+    cardTitleInput.value = state.cardTitle;
+    syncStageAppearance();
+    syncControlBar();
+    syncSidebar();
+    renderStageSections();
+  });
 
   return root;
 }
